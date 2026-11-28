@@ -393,6 +393,59 @@ The database gains three migrations, which replace the `schedule` table with an
 `automation` table. The session tables are unchanged. Moving between 2.x
 versions is covered by "Moving between 2.x versions", below.
 
+**The pin moved to 2.4.2 on 2026-11-28.** It was rehearsed in a sandbox, on a
+copy of a real 2.3.2 data directory (about 3.5 GB, 1,720 sessions) with every
+credential removed, so no model could be called:
+
+- the server was ready in 3 s, and the only new migrations, which add a
+  `machine` table, were recorded as completed. `quick_check` and the session,
+  message and part counts were unchanged afterwards, and the data directory grew
+  by 27 KB: any growth from the new part storage (below) comes later, as
+  sessions are written;
+- a custom OpenAI-compatible provider, pointed at a local listener that logged
+  every request, received **no request at all**: 2.4.2 still does not ask a
+  provider for its model list, and `GET /api/model` listed exactly that
+  provider's declared models;
+- right at readiness `GET /api/model` answered `data: []`, and the declared
+  models appeared seconds later and then stayed the same. Read the model list
+  again after a short wait before concluding anything from it.
+  `verify-effective-routing.sh` and the screening runner's catalog step read it
+  once; run straight after a start, they can report a model as not listed. That
+  was not measured for either tool;
+- a local 11-role profile, not the one in `models/routing/opencode/v2/`, was
+  checked with `verify-effective-routing.sh` without `--call`: the 10 roles on
+  the custom provider resolved as declared, and the role on a built-in provider
+  whose credential had been removed was reported as not listed, as expected;
+- the Superpowers plugin reported `active`.
+
+None of the other 2.3.2 measurements above was repeated on 2.4.2: not the
+native `agents` row with `system` and `agents.title.disabled: true`, not the
+`cost: []` shape, not the 1.x `auth.json` import, and not the counting-proxy
+measurement (ledger equal to the provider's cost).
+
+What else 2.4.0-2.4.2 change for an existing installation, per the upstream
+changelog (<https://opencode.ai/changelog/v2.4.0>,
+<https://opencode.ai/changelog/v2.4.1>,
+<https://opencode.ai/changelog/v2.4.2>), not measured here:
+
+- new assistant parts are stored as individual rows, and stored blobs are
+  deleted after one week (copies inside the project are kept);
+  `experimental.part_rows: false` restores the previous storage. Whether
+  `observe`, which reads message content, still sees text and tool signals in
+  sessions written this way was not measured;
+- GitHub Copilot no longer reads `GITHUB_TOKEN`; it needs
+  `COPILOT_GITHUB_TOKEN` or its OAuth login. The baseline of the profile in
+  `models/routing/opencode/v2/` is Copilot, so a machine that authenticated
+  Copilot through `GITHUB_TOKEN` loses that baseline. For a service, the new
+  variable must reach the unit, and through the direnv launcher it must be in
+  `OPENCODE_DIRENV_VARS`;
+- plugins referenced by `@latest`, a version range, a Git branch or a `semver:`
+  range now update themselves every 24 hours. By default the installer pins
+  Superpowers to a tag, which does not; a branch given with `--superpowers-ref`
+  would. Whether `"update": "disable"` also stops plugin updates is not known;
+- MCP servers are tried with the newest protocol first; set
+  `protocol: "legacy"` on one that misbehaves.
+
 The discovery fix passed; selecting different .NET SDKs using **only**
 `mise.toml` remained unsupported in the existing shared setup. Backend MCP
 credentials from direnv are a separate concern: exposing the executables does

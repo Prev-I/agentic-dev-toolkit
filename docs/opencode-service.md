@@ -394,14 +394,18 @@ The database gains three migrations, which replace the `schedule` table with an
 versions is covered by "Moving between 2.x versions", below.
 
 **The pin moved to 2.4.2 on 2026-11-28.** It was rehearsed in a sandbox, on a
-copy of a real 2.3.2 data directory (about 3.5 GB, 1,720 sessions) with every
+copy of a real 2.3.2 data directory (about 3.5 GB) with every
 credential removed, so no model could be called:
 
 - the server was ready in 3 s, and the only new migrations, which add a
-  `machine` table, were recorded as completed. `quick_check` and the session,
-  message and part counts were unchanged afterwards, and the data directory grew
-  by 27 KB: any growth from the new part storage (below) comes later, as
-  sessions are written;
+  `machine` table, were recorded as completed. `quick_check` was `ok`
+  afterwards, and the data directory grew by 27 KB: any growth from the new part
+  storage (below) comes later, as sessions are written. The counts compared
+  were those of the 1.x `session`, `message` and `part` tables, which 2.x no
+  longer writes (see "Moving between 2.x versions"), so the rehearsal did not
+  check that rows survived. On a real installation moved afterwards, every
+  `session_v2` and `session_message` row of the pre-move backup was present
+  after the migration;
 - a custom OpenAI-compatible provider, pointed at a local listener that logged
   every request, received **no request at all**: 2.4.2 still does not ask a
   provider for its model list, and `GET /api/model` listed exactly that
@@ -1132,22 +1136,112 @@ flag is set and the consumer is not.
 
 A pin bump within 2.x (for example 2.3.0 to 2.3.2) is one-way too: the new
 version's migrations run on its first start, and no 2.x release supports a
-downgrade. The procedure:
+downgrade. Set `db` and `pin` as in the variables of the 1.x procedure below,
+then `data="$(dirname "$db")"`, and `backup` to a new directory such as
+`"$HOME/opencode-<old version>-backup-$(date +%Y%m%d)"`. Then:
 
-1. Stop the service and every client, and run no `opencode` command until
-   step 4: a bare `opencode` starts a server against the data.
-2. Back up the whole data directory (the `snapshot` helper of the 1.x procedure
-   below, step 2, applies to each `opencode*.db`), and copy the current
-   `~/.opencode/bin/opencode` beside it.
-3. Run `install.sh --upgrade`. A plain re-run leaves an installed older 2.x in
-   place.
-4. Start the service and run the readiness probe
-   (`opencode-startup-ready`). The new version's migrations run on that first
-   start.
+1. **Take the service out of play** with the code block of step 3 of the 1.x
+   procedure below (only that block: the `~/.bashrc` edit after it is for 1.x
+   and would remove the working 2.x client wrapper). The block stops the unit
+   and its sidecars, moves their unit files into `$backup/systemd`, and refuses
+   to go on while any `opencode` process lives.
+   Stop every client too. Run no `opencode` command other than `--version`
+   until step 4: a bare `opencode` starts a server against the data.
 
-Rolling back means stopping the service, restoring the data directory and
-putting the saved binary back by hand. The installer cannot do it: with data
-present it never replaces a 2.x binary with an older one.
+   Stopping the unit, or even disabling it, is not enough. The Telegram sidecar
+   (`Wants=opencode.service`) and the restart path unit start it again, and an
+   enabled unit comes back on its own after a reboot. Any of these brings the
+   **old** binary back up. If the install (step 3 here) then runs under that
+   server:
+   - the server keeps the old binary in memory;
+   - the migration does not run;
+   - the server keeps writing to the data the backup was taken from.
+2. **Back up** the whole data directory into `$backup/data`, each
+   `opencode*.db` through the `snapshot` helper of the 1.x procedure below
+   (step 2), and the current binary beside it:
+
+   ```bash
+   ( set -euo pipefail               # a failed snapshot must stop the paste
+     : "${backup:?set backup first}" "${data:?set data first}"
+     mkdir -p "$backup/data" && chmod 700 "$backup"
+     for f in "$data"/opencode*.db; do snapshot "$f" "$backup/data/$(basename "$f")"; done
+     tar --exclude='opencode*.db*' -cf - -C "$data" . | tar -xf - -C "$backup/data"
+     cp -p ~/.opencode/bin/opencode "$backup/opencode-old"
+   )
+   ```
+
+   `$backup/data` is then a complete data directory, ready to be restored as is.
+3. **Install.** Check again that no `opencode` process lives
+   (`! pgrep -x opencode`), then run `install.sh --upgrade`. A plain re-run
+   leaves an installed older 2.x in place.
+4. **Start and verify.**
+   - Move the unit files back from `$backup/systemd` into
+     `~/.config/systemd/user/`, run `systemctl --user daemon-reload`, and start
+     `opencode.service`. Each unit keeps the enablement it had before step 1.
+   - Run the readiness probe (`opencode-startup-ready`). The new version's
+     migrations run on this first start.
+   - Check the authenticated `/api/info` as in [Verification](#verification):
+     `version` must equal the pin, and `pid` must equal the unit's `MainPID`.
+   - Check that no row of the backup was lost, for each `opencode*.db`:
+
+     ```bash
+     lost=0
+     for f in "$backup/data"/opencode*.db; do
+       python3 - "$data/$(basename "$f")" "$f" <<'PY' || lost=1
+     import sqlite3, sys
+     live = sqlite3.connect(f"file:{sys.argv[1]}?mode=ro", uri=True)
+     live.execute("attach database ? as b", (f"file:{sys.argv[2]}?mode=ro",))
+     keys = {"session_v2": ("id",), "session_message": ("id",),
+             "session_part": ("message_id", "ordinal")}
+     have = {r[0] for r in live.execute(
+         "select name from b.sqlite_master where type='table'")}
+     for table, cols in keys.items():
+         if table not in have:
+             continue                  # this version predates the table
+         match = " and ".join(f"l.{c} = k.{c}" for c in cols)
+         missing = live.execute(
+             f"select count(*) from b.{table} k where not exists "
+             f"(select 1 from main.{table} l where {match})").fetchone()[0]
+         print(f"{sys.argv[1]}: {table}: {missing} backup rows missing")
+         if missing:
+             sys.exit(1)
+     PY
+     done
+     [ "$lost" = 0 ] || echo "ROWS LOST: roll back" >&2
+     ```
+
+   - Start the sidecars last.
+
+Check `session_v2`, `session_message` and `session_part`, not `session`,
+`message` and `part`. Those are the 1.x tables: after the 1.x → 2.x migration
+2.x no longer writes them, so unchanged counts there say nothing about the 2.x
+rows. `session_part` holds rows from 2.4.0 on, which stores assistant parts as
+individual rows.
+
+Rolling back is done by hand:
+
+1. Take the units out of play again, as in step 1. Otherwise a sidecar can pull
+   the new binary up against the restored data and migrate it again.
+2. Move the live data directory aside and restore the backup's as a whole
+   directory, never by laying files over it: a stale `opencode.db-wal` or
+   `opencode.db-shm` beside a restored `opencode.db` corrupts it.
+
+   ```bash
+   ( set -euo pipefail               # check the restore source before anything moves
+     : "${backup:?set backup to the step-2 backup}" "${data:?set data first}"
+     [ -f "$backup/data/opencode.db" ] && [ -x "$backup/opencode-old" ]
+     mv "$data" "$data.failed-$(date +%Y%m%dT%H%M%S)"
+     cp -a "$backup/data" "$data"
+     install -m 755 "$backup/opencode-old" ~/.opencode/bin/opencode
+   )
+   ```
+
+3. Move the unit files back from `$backup/systemd`, run
+   `systemctl --user daemon-reload`, start the service, and run the readiness
+   probe. Start the sidecars last.
+
+The installer cannot roll back: with data present it never replaces a 2.x
+binary with an older one.
 
 When the bump also changes the Superpowers ref, the installer's preflight stops
 the whole run before changing anything if the OpenCode config is non-strict
@@ -1254,13 +1348,23 @@ with dst:
 check = dst.execute("PRAGMA quick_check").fetchone()[0]
 if check != "ok":
     sys.exit(f"quick_check failed: {check}")
-count = lambda conn: conn.execute("select count(*) from session").fetchone()[0]
-before, after = count(src), count(dst)
-if before != after:
-    sys.exit(f"session count differs: source {before}, copy {after}")
+# 1.x writes `session`; 2.x writes `session_v2` and `session_message`, and leaves
+# `session` frozen. Compare every one the source has.
+tables = [r[0] for r in src.execute(
+    "select name from sqlite_master where type='table' and name in "
+    "('session', 'session_v2', 'session_message') order by name")]
+if not tables:
+    sys.exit(f"no session table in {src_path}")
+counts = []
+for table in tables:
+    count = lambda conn: conn.execute(f"select count(*) from {table}").fetchone()[0]
+    before, after = count(src), count(dst)
+    if before != after:
+        sys.exit(f"{table} count differs: source {before}, copy {after}")
+    counts.append(f"{table} {after}")
 dst.execute("PRAGMA wal_checkpoint(TRUNCATE)")   # no backup pages left in a -wal
 src.close(); dst.close()
-print(f"snapshot ok: {after} sessions")
+print("snapshot ok: " + ", ".join(counts))
 PY
 }
 

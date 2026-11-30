@@ -152,6 +152,32 @@ v2_sandbox_destroy "$SANDBOX"
 [[ ! -e "$SANDBOX" ]] || fail "sandbox not removed"
 v2_sandbox_destroy "$SANDBOX" || fail "destroy is not idempotent"
 
+# serve_waits_for_declared_models: OpenCode 2.4.2 lists a config's providers in
+# GET /api/model only some time after the server answers GET /api/config (the
+# first read is the built-in catalog alone), so serve must not return until the
+# models the config declares are listed.
+printf '{"providers":{"fakep":{"settings":{"baseURL":"http://127.0.0.1:9/v1"},"models":{"m1":{"name":"m1"}}}}}\n' \
+  >"$work/declared.json"
+printf '{"data":[{"providerID":"fakep","id":"m1","variants":[]}]}\n' >"$state/models.json"
+printf '3\n' >"$state/models-warmup"
+SANDBOX=$(v2_sandbox_create "$work/sandboxes")
+v2_sandbox_populate "$SANDBOX" "$work/declared.json" "$work/creds.json" || fail "populate failed"
+V2_CONFIG_POLL_TIMEOUT=10 V2_CATALOG_POLL_TIMEOUT=10 v2_sandbox_serve "$SANDBOX" || fail "serve failed"
+assert_eq '["m1"]' "$(v2_api_get "$(cat "$SANDBOX/url")" /api/model | jq -c '[.data[].id]')"
+v2_sandbox_destroy "$SANDBOX"
+
+# serve_warns_when_a_declared_model_never_lists: serve still succeeds, so that
+# the caller's own check (prepare's "not listed") reports the model.
+printf '{"data":[]}\n' >"$state/models.json"
+rm -f "$state/models-warmup"
+SANDBOX=$(v2_sandbox_create "$work/sandboxes")
+v2_sandbox_populate "$SANDBOX" "$work/declared.json" "$work/creds.json" || fail "populate failed"
+rc=0; V2_CONFIG_POLL_TIMEOUT=10 V2_CATALOG_POLL_TIMEOUT=1 v2_sandbox_serve "$SANDBOX" 2>"$work/catalog.err" || rc=$?
+assert_eq 0 "$rc"
+assert_contains "$(cat "$work/catalog.err")" "fakep/m1"
+v2_sandbox_destroy "$SANDBOX"
+printf '{"data":[]}\n' >"$state/models.json"
+
 # serve_refuses_leak
 : >"$state/log"
 printf 'leak\n' >"$state/mode"

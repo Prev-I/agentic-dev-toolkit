@@ -38,7 +38,13 @@
 # that answer, and the one for ?directory=SANDBOX/work (whether 2.x honours the
 # parameter is unmeasured, so both must pass), are written to SANDBOX/layers.json
 # as {"default": [...], "directory": [...]} and checked with
-# v2config.check_layers. SANDBOX/version (GET /api/info) and SANDBOX/url follow.
+# v2config.check_layers. Then GET /api/model is polled (V2_CATALOG_POLL_TIMEOUT,
+# default 30 s) until it lists every model the config declares under
+# `providers`: measured on 2.4.2, the first read after start holds only the
+# built-in catalog and a config's providers appear about 2 s later. A model
+# still unlisted at the deadline is named on stderr and serve goes on, so the
+# caller's own check (prepare's "not listed") decides. SANDBOX/version
+# (GET /api/info) and SANDBOX/url follow.
 # A server that exits early is reported on stderr, but the last lines of its
 # own log go to file descriptor V2_SERVER_LOG_FD (default 2): a caller that
 # keeps stderr in a record points it at the terminal, so no server output (it
@@ -220,6 +226,7 @@ s.close()') && [[ -n "$port" ]] || { _sb_err "cannot pick a free loopback port";
     fi
   done
   rm -f "$sb/layers-check.json"
+  _sb_wait_declared_models "$sb" "$url" "$cfg" "${V2_CATALOG_POLL_TIMEOUT:-30}"
   if v2_api_get "$url" /api/info >"$sb/info.json" 2>/dev/null; then
     jq -r '.version // "unknown"' "$sb/info.json" >"$sb/version" 2>/dev/null \
       || printf 'unknown\n' >"$sb/version"
@@ -227,6 +234,27 @@ s.close()') && [[ -n "$port" ]] || { _sb_err "cannot pick a free loopback port";
     printf 'unknown\n' >"$sb/version"
   fi
   rm -f "$sb/info.json"
+}
+
+# _sb_wait_declared_models SANDBOX URL CONFIG TIMEOUT: poll GET /api/model until
+# it lists every PROVIDER/MODEL that CONFIG's `providers` declares; on timeout
+# name the missing ones on stderr and return 0 (see v2_sandbox_serve).
+_sb_wait_declared_models() {
+  local sb=$1 url=$2 cfg=$3 timeout=$4 declared missing deadline
+  declared=$(jq -c '[(.providers // {}) | to_entries[] | .key as $p
+      | ((.value.models // {}) | keys[]) | "\($p)/\(.)"]' "$cfg" 2>/dev/null) || declared='[]'
+  [[ "$declared" != '[]' ]] || return 0
+  deadline=$(( SECONDS + timeout ))
+  while :; do
+    missing=$(v2_api_get "$url" /api/model 2>/dev/null | jq -c --argjson d "$declared" \
+      '[.data[]? | "\(.providerID)/\(.id // .modelID)"] as $l | $d - $l' 2>/dev/null) || missing=$declared
+    [[ "$missing" != '[]' ]] || return 0
+    if (( SECONDS >= deadline )); then
+      _sb_err "GET /api/model still does not list $(jq -r 'join(", ")' <<<"$missing") after ${timeout}s"
+      return 0
+    fi
+    sleep 0.25
+  done
 }
 
 v2_close_extra_fds() {

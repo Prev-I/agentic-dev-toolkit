@@ -7,7 +7,10 @@ Serves GET <path> from FIXTURE_DIR/<path with / as _>.json, ignoring the query
 string. Requires Basic auth opencode:$FAKE_API_PASSWORD (default test-only).
 A file <name>.lazy next to a fixture makes the first request for that path
 answer {"_tag":"AgentNotFoundError"}, as a real server does before agents have
-loaded. A missing fixture answers 404 with a JSON body.
+loaded. A file <name>.warmup holding an integer N makes the first N requests
+for that path answer {"data":[]}, as OpenCode 2.4.2's GET /api/model does
+before a config's providers are listed. A missing fixture answers 404 with a
+JSON body.
 
 Prints "<port> <pid>" on one line to stdout once listening. If FAKE_API_LOG is
 set, each request appends "METHOD PATH auth=ok|bad query=RAW" to that file.
@@ -24,6 +27,7 @@ PASSWORD = os.environ.get("FAKE_API_PASSWORD", "test-only")
 EXPECTED = "Basic " + base64.b64encode(f"opencode:{PASSWORD}".encode()).decode()
 LOG = os.environ.get("FAKE_API_LOG")
 seen = set()
+warm = {}
 lock = threading.Lock()
 
 
@@ -68,6 +72,15 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(404, json.dumps({
                     "_tag": "AgentNotFoundError", "agentID": name,
                     "message": f"Agent not found: {name}"}))
+                return
+        if os.path.isfile(stem + ".warmup"):
+            with lock:
+                if path not in warm:
+                    warm[path] = int(open(stem + ".warmup").read().strip() or 0)
+                cold = warm[path] > 0
+                warm[path] -= 1 if cold else 0
+            if cold:
+                self._send(200, '{"data":[]}')
                 return
         with open(stem + ".json", "rb") as f:
             self._send(200, f.read())

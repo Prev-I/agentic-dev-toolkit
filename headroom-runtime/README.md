@@ -1,6 +1,6 @@
 # Headroom Runtime
 
-Version `0.1.2` installs, audits, and removes the opt-in Headroom `0.37.0`
+Version `0.2.0` installs, audits, and removes the opt-in Headroom `0.45.0`
 runtime. It runs Headroom as an independent loopback-only user service; it does
 not optimize any OpenCode traffic.
 
@@ -12,6 +12,7 @@ not optimize any OpenCode traffic.
 | `../tests/headroom-runtime.sh` | Isolated fixture suite |
 | `../docs/headroom-runtime.md` | Operational runbook |
 | `docs/evidence/2026-09-12-runtime-trial.md` | Trial status evidence |
+| `docs/evidence/2026-11-30-upgrade-0.45.0.md` | Headroom 0.45.0 upgrade evidence |
 | `docs/decisions/2026-09-12-opencode-plugin-hold.md` | OpenCode plugin decision |
 
 ## Quick Start

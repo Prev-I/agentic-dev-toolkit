@@ -2,14 +2,14 @@
 
 ## Policy
 
-Headroom `0.37.0` is an opt-in standalone runtime at status `TRIAL`. The
+Headroom `0.45.0` is an opt-in standalone runtime at status `TRIAL`. The
 runtime listens only on `127.0.0.1:8787`. It is not installed by the workstation
 installer and does not optimize OpenCode traffic. The native OpenCode plugin is
 `HOLD`; MCP and explicit API integration are `NOT_EVALUATED`.
 
 ## Architecture
 
-The component installs `headroom-ai[proxy]==0.37.0` in a uv tool environment
+The component installs `headroom-ai[proxy]==0.45.0` in a uv tool environment
 using Python `3.13`, then delegates persistent-service generation to Headroom.
 It uses profile `default`, port `8787`, provider scope, and manual providers.
 No target is selected. Headroom and OpenCode have separate user-service
@@ -33,7 +33,7 @@ index at installation time; this is pinned but not locked or hash-verified.
 The delegated commands are exactly:
 
 ```bash
-uv tool install --python 3.13 'headroom-ai[proxy]==0.37.0'
+uv tool install --python 3.13 'headroom-ai[proxy]==0.45.0'
 headroom install apply --preset persistent-service --runtime python \
   --scope provider --providers manual --profile default --port 8787 \
   --mode cache --no-telemetry --env HEADROOM_BEACON=off \
@@ -99,6 +99,28 @@ explicit stop/restart despite successful recovery. Generated operational files
 may have broader permissions than the owner-only manifest boundary. These are
 warnings, not a basis for changing generated artifacts.
 
+Under `0.45.0` the service makes two outbound calls of its own, not caused by
+proxied client requests:
+
+- At startup Kompress prefetches its ONNX model from Hugging Face and loads it,
+  so `.checks.kompress.ready` turns true once warm instead of staying degraded.
+  The model is fetched at runtime, outside the package pin and uv's resolution.
+- `/readyz` checks the configured upstream (`https://api.anthropic.com` for
+  this profile) with at most one `HEAD` per 30 seconds of probing. An audit
+  probe can therefore trigger outbound traffic.
+
+**Readiness now depends on reaching the upstream.** With the upstream
+unreachable, `/readyz` returns 503 with `ready: false`, so `audit` reports
+`HEADROOM_NOT_READY` and `install` cannot complete its readiness wait. This
+covers a host that is offline, or one whose network comes up after WSL starts.
+The service itself keeps running, and is expected to report ready again once
+the upstream answers (recovery not exercised).
+Upstream source reads `HEADROOM_SKIP_UPSTREAM_CHECK=1` to disable the check;
+it was not exercised here and is not set by this component.
+
+The beacon and update check remain off. See the
+[0.45.0 upgrade evidence](../headroom-runtime/docs/evidence/2026-11-30-upgrade-0.45.0.md).
+
 Telegram duplicate polling is independently classified as
 `KNOWN_PREEXISTING_GATEWAY_FAILURE`. It persisted while Headroom was stopped and
 the Headroom port was absent: `Headroom causal involvement: NONE`.
@@ -108,7 +130,9 @@ the Headroom port was absent: `Headroom causal involvement: NONE`.
 Use `audit --json` to identify stable finding codes. A stopped or disabled
 recognized service is an operator action, not an implicit-install repair. An
 unknown listener owner, unreadable input, or malformed manifest is `ERROR` and
-must be investigated before automated mutation. Detected OpenCode integration is
+must be investigated before automated mutation. From `0.45.0`,
+`HEADROOM_NOT_READY` can also mean the upstream is unreachable while the
+service is running; see Known Findings. Detected OpenCode integration is
 a warning during removal only; removal never repairs OpenCode configuration.
 
 ## Rollback
@@ -155,4 +179,5 @@ Every mutation is routed through the CLI's dry-run-aware command wrapper.
 
 - [Component README](../headroom-runtime/README.md)
 - [Runtime trial evidence](../headroom-runtime/docs/evidence/2026-09-12-runtime-trial.md)
+- [0.45.0 upgrade evidence](../headroom-runtime/docs/evidence/2026-11-30-upgrade-0.45.0.md)
 - [OpenCode plugin hold decision](../headroom-runtime/docs/decisions/2026-09-12-opencode-plugin-hold.md)

@@ -2,8 +2,8 @@
 set -Eeuo pipefail
 IFS=$'\n\t'
 
-readonly SCRIPT_VERSION="0.1.2"
-readonly HEADROOM_VERSION="0.37.0"
+readonly SCRIPT_VERSION="0.2.0"
+readonly HEADROOM_VERSION="0.45.0"
 readonly HEADROOM_PYTHON="3.13"
 readonly HEADROOM_PROFILE="default"
 readonly HEADROOM_PORT="8787"

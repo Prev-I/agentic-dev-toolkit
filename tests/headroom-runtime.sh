@@ -250,10 +250,10 @@ new_conforming_case() {
   printf '%s\n' 42 > "$HRT_HEADROOM_DEPLOY_ROOT/default/runner.pid"
   mkdir -p "$HRT_PROC_ROOT/42"
   printf '%s\0' python -m headroom.cli proxy --profile default > "$HRT_PROC_ROOT/42/cmdline"
-  export HRT_FIX_HEADROOM_VERSION=0.37.0
+  export HRT_FIX_HEADROOM_VERSION=0.45.0
   export HRT_FIX_SERVICE_ENABLED=enabled
   export HRT_FIX_SERVICE_ACTIVE=active
-  export HRT_FIX_CURL_BODY='{"ready":true,"version":"0.37.0","checks":{"kompress":{"ready":true}}}'
+  export HRT_FIX_CURL_BODY='{"ready":true,"version":"0.45.0","checks":{"kompress":{"ready":true}}}'
   export HRT_FIX_SS_OUTPUT='LISTEN 0 4096 127.0.0.1:8787 0.0.0.0:* users:(("python",pid=42,fd=3))'
   unset HRT_FIX_CURL_STATUS HRT_FIX_EXEC_MAIN_STATUS \
     HRT_FIX_OPENCODE_ACTIVE HRT_FIX_OPENCODE_PID HRT_FIX_MANIFEST_MODE \
@@ -345,7 +345,7 @@ test_json_audit_has_stable_shape() {
   assert_equal "$CLI_STATUS" "0" "JSON audit must pass"
   assert_equal "$("$JQ_BIN" -r '.schemaVersion' <<<"$CLI_OUTPUT")" "1" \
     "JSON schema version must be one"
-  assert_equal "$("$JQ_BIN" -r '.toolVersion' <<<"$CLI_OUTPUT")" "0.1.2" \
+  assert_equal "$("$JQ_BIN" -r '.toolVersion' <<<"$CLI_OUTPUT")" "0.2.0" \
     "toolVersion must identify the toolkit component"
   assert_equal "$("$JQ_BIN" -r '.status' <<<"$CLI_OUTPUT")" "PASS" \
     "JSON status must match human status"
@@ -371,26 +371,39 @@ assert_json_finding_array() {
 }
 
 test_audit_policy_and_error_findings() {
-  # Captured from Headroom 0.37.0: exact punctuation is part of the pin contract.
+  # Captured from Headroom 0.45.0: exact punctuation is part of the pin contract.
   new_conforming_case exact-real-version-capture
-  export HRT_FIX_HEADROOM_VERSION_OUTPUT='headroom, version 0.37.0'
+  export HRT_FIX_HEADROOM_VERSION_OUTPUT='headroom, version 0.45.0'
   run_cli audit
-  assert_equal "$CLI_STATUS" 0 "the exact Headroom 0.37.0 version capture must pass"
+  assert_equal "$CLI_STATUS" 0 "the exact Headroom 0.45.0 version capture must pass"
 
   new_conforming_case legacy-version-shape
-  export HRT_FIX_HEADROOM_VERSION_OUTPUT='headroom 0.37.0'
+  export HRT_FIX_HEADROOM_VERSION_OUTPUT='headroom 0.45.0'
   assert_audit_finding 1 HEADROOM_VERSION_MISMATCH
 
   new_conforming_case version
   export HRT_FIX_HEADROOM_VERSION=0.36.0
   assert_audit_finding 1 HEADROOM_VERSION_MISMATCH
 
+  # The previous pin must be refused, not grandfathered, after an upgrade.
+  new_conforming_case previous-pin-version
+  export HRT_FIX_HEADROOM_VERSION=0.37.0
+  assert_audit_finding 1 HEADROOM_VERSION_MISMATCH
+
+  new_conforming_case newer-than-pin-version
+  export HRT_FIX_HEADROOM_VERSION=0.46.0
+  assert_audit_finding 1 HEADROOM_VERSION_MISMATCH
+
   new_conforming_case suffixed-version
-  export HRT_FIX_HEADROOM_VERSION=0.37.0-dev
+  export HRT_FIX_HEADROOM_VERSION=0.45.0-dev
   assert_audit_finding 1 HEADROOM_VERSION_MISMATCH
 
   new_conforming_case readiness-version
   export HRT_FIX_CURL_BODY='{"ready":true,"version":"0.36.0"}'
+  assert_audit_finding 1 HEADROOM_READINESS_VERSION_MISMATCH
+
+  new_conforming_case readiness-previous-pin-version
+  export HRT_FIX_CURL_BODY='{"ready":true,"version":"0.37.0"}'
   assert_audit_finding 1 HEADROOM_READINESS_VERSION_MISMATCH
 
   new_conforming_case readiness-missing-version
@@ -562,7 +575,7 @@ test_audit_accepts_uncoupled_opencode_global_surfaces() {
 
 test_audit_warning_and_non_invocation_boundaries() {
   new_conforming_case kompress
-  export HRT_FIX_CURL_BODY='{"ready":true,"version":"0.37.0","checks":{"kompress":{"ready":false,"message":"optional model unavailable"}}}'
+  export HRT_FIX_CURL_BODY='{"ready":true,"version":"0.45.0","checks":{"kompress":{"ready":false,"message":"optional model unavailable"}}}'
   run_cli audit --json
   assert_equal "$CLI_STATUS" 0 "optional Kompress degradation must not fail audit"
   assert_contains "$CLI_OUTPUT" HEADROOM_KOMPRESS_OPTIONAL_DEGRADED "Kompress warning must be reported"
@@ -643,7 +656,7 @@ test_audit_warning_and_non_invocation_boundaries() {
 
 test_normal_json_renderer_failure_is_atomic() {
   new_conforming_case partial-normal-jq-renderer
-  export HRT_FIX_CURL_BODY='{"ready":true,"version":"0.37.0","checks":{"kompress":{"ready":false,"message":"optional model unavailable"}}}'
+  export HRT_FIX_CURL_BODY='{"ready":true,"version":"0.45.0","checks":{"kompress":{"ready":false,"message":"optional model unavailable"}}}'
   export HRT_REAL_JQ_BIN="$JQ_BIN"
   {
     printf '#!%s\n' "$BASH_BIN"
@@ -660,7 +673,7 @@ STUB
   run_cli_split_streams audit --json
   assert_equal "$CLI_STATUS" 2 "a normal JSON renderer failure must fail audit"
   assert_equal "$CLI_STDOUT" \
-    '{"schemaVersion":1,"toolVersion":"0.1.2","action":"audit","status":"ERROR","findings":[],"error":"audit command resolution failed"}' \
+    '{"schemaVersion":1,"toolVersion":"0.2.0","action":"audit","status":"ERROR","findings":[],"error":"audit command resolution failed"}' \
     "a normal JSON renderer failure must emit only the fixed JSON error envelope"
   assert_equal "$("$JQ_BIN" -r '.status' <<<"$CLI_STDOUT")" ERROR \
     "a normal JSON renderer failure must leave stdout valid JSON"
@@ -772,7 +785,7 @@ test_audit_command_and_flag_validation() {
   run_cli_split_streams audit --json --invalid
   assert_equal "$CLI_STATUS" 2 "a partial jq renderer failure must preserve the usage exit code"
   assert_equal "$CLI_STDOUT" \
-    '{"schemaVersion":1,"toolVersion":"0.1.2","action":"audit","status":"ERROR","findings":[],"error":"audit command resolution failed"}' \
+    '{"schemaVersion":1,"toolVersion":"0.2.0","action":"audit","status":"ERROR","findings":[],"error":"audit command resolution failed"}' \
     "a failed jq renderer must emit only the fixed JSON error envelope"
   assert_equal "$("$JQ_BIN" -r '.status' <<<"$CLI_STDOUT")" ERROR \
     "a partial jq renderer failure must leave stdout valid JSON"
@@ -789,7 +802,7 @@ test_audit_command_and_flag_validation() {
   run_cli_split_streams audit --json --invalid
   assert_equal "$CLI_STATUS" 2 "an empty jq resolution renderer must preserve the usage exit code"
   assert_equal "$CLI_STDOUT" \
-    '{"schemaVersion":1,"toolVersion":"0.1.2","action":"audit","status":"ERROR","findings":[],"error":"audit command resolution failed"}' \
+    '{"schemaVersion":1,"toolVersion":"0.2.0","action":"audit","status":"ERROR","findings":[],"error":"audit command resolution failed"}' \
     "an empty jq resolution renderer must emit the fixed JSON error envelope"
   assert_contains "$CLI_STDERR" 'unknown audit option' \
     "an empty jq resolution renderer must preserve detail on stderr"
@@ -884,7 +897,7 @@ test_version_is_exact() {
   new_case version
   run_cli --version
   assert_equal "$CLI_STATUS" "0" "--version must succeed"
-  assert_equal "$CLI_OUTPUT" "0.1.2" "--version must print only the tool version"
+  assert_equal "$CLI_OUTPUT" "0.2.0" "--version must print only the tool version"
 }
 
 test_help_lists_the_three_commands() {
@@ -974,7 +987,7 @@ test_version_does_not_require_an_uptime_file() {
   run_cli --version
   unset HRT_UPTIME_FILE
   assert_equal "$CLI_STATUS" "0" "--version must not inspect uptime state"
-  assert_equal "$CLI_OUTPUT" "0.1.2" "--version must remain independent of uptime"
+  assert_equal "$CLI_OUTPUT" "0.2.0" "--version must remain independent of uptime"
 }
 
 test_missing_uv_seam_cannot_fall_back_to_the_host() {
@@ -1097,7 +1110,7 @@ STUB
 case "$1 $2" in
   '--version ')
     [[ -f "$HRT_HOME/package-installed" ]] || exit 1
-     printf '%s\n' "${HRT_FIX_HEADROOM_VERSION_OUTPUT:-headroom, version ${HRT_FIX_HEADROOM_VERSION:-0.37.0}}"
+     printf '%s\n' "${HRT_FIX_HEADROOM_VERSION_OUTPUT:-headroom, version ${HRT_FIX_HEADROOM_VERSION:-0.45.0}}"
      ;;
   'install apply')
     printf '%s\n' '---' "$0" "$@" >> "$HRT_MUTATION_LOG"
@@ -1152,7 +1165,7 @@ if [[ -n "${HRT_FIX_CURL_RESPONSES_FILE:-}" ]]; then
   printf '%s\n' "$body"
   exit "$status"
 fi
-printf '%s\n' "${HRT_FIX_CURL_BODY:-{\"ready\":true,\"version\":\"0.37.0\"}}"
+printf '%s\n' "${HRT_FIX_CURL_BODY:-{\"ready\":true,\"version\":\"0.45.0\"}}"
 exit "${HRT_FIX_CURL_STATUS:-0}"
 STUB
   } > "$HRT_CURL_BIN"
@@ -1192,7 +1205,7 @@ tool
 install
 --python
 3.13
-headroom-ai[proxy]==0.37.0
+headroom-ai[proxy]==0.45.0
 ---
 $HRT_HOME/.local/bin/headroom
 install
@@ -1227,7 +1240,7 @@ test_install_dry_run_prints_but_does_not_mutate() {
   run_cli install --dry-run
   assert_equal "$CLI_STATUS" 0 "an absent runtime dry-run must succeed"
   assert_equal "$(<"$HRT_MUTATION_LOG")" '' "dry-run must not invoke mutation stubs"
-  assert_contains "$CLI_OUTPUT" 'headroom-ai\[proxy\]==0.37.0' "dry-run must print package installation"
+  assert_contains "$CLI_OUTPUT" 'headroom-ai\[proxy\]==0.45.0' "dry-run must print package installation"
   assert_contains "$CLI_OUTPUT" '--providers manual' "dry-run must print the service-only apply command"
 }
 
@@ -1812,7 +1825,7 @@ test_readiness_finalization() {
 
   new_installable_absent_case install-readiness-retry-success
   export HRT_FIX_SLEEP_UPTIME=1.00 HRT_FIX_CURL_RESPONSES_FILE="$CASE_DIR/readiness-responses"
-  printf '%s\n' $'22\t' $'0\t{"ready":true,"version":"0.37.0"}' > "$HRT_FIX_CURL_RESPONSES_FILE"
+  printf '%s\n' $'22\t' $'0\t{"ready":true,"version":"0.45.0"}' > "$HRT_FIX_CURL_RESPONSES_FILE"
   run_cli install
   assert_equal "$CLI_STATUS" 0 "a transient readiness failure must retry to success"
   assert_equal "$(curl_request_count "$HRT_CURL_BIN")" 2 \
@@ -1822,7 +1835,7 @@ test_readiness_finalization() {
 
   new_installable_absent_case install-readiness-near-deadline
   export HRT_FIX_SLEEP_UPTIME=29.50 HRT_FIX_CURL_RESPONSES_FILE="$CASE_DIR/readiness-responses"
-  printf '%s\n' $'22\t' $'22\t' $'0\t{"ready":true,"version":"0.37.0"}' > "$HRT_FIX_CURL_RESPONSES_FILE"
+  printf '%s\n' $'22\t' $'22\t' $'0\t{"ready":true,"version":"0.45.0"}' > "$HRT_FIX_CURL_RESPONSES_FILE"
   run_cli install
   assert_equal "$CLI_STATUS" 1 "a second near-deadline transient failure must exhaust the budget"
   assert_equal "$(curl_request_count "$HRT_CURL_BIN")" 2 \

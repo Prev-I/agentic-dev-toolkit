@@ -311,7 +311,7 @@ repairs it.
 
 Any behavior or output change to `headroom-runtime.sh` bumps its semantic version
 in the same commit: patch for a fix, minor for an additive interface, and major
-for a breaking change. The `headroom-ai[proxy]==0.37.0` pin constrains the
+for a breaking change. The `headroom-ai[proxy]==0.45.0` pin constrains the
 top-level package but does not lock or hash-verify transitive dependencies; uv
 resolves them from its configured index at installation time.
 

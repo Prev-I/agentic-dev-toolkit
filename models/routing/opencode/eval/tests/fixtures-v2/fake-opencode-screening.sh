@@ -26,6 +26,9 @@
 #                                    "run-stdout <the file its stdout is>"
 #                                  Names only: values (the password) are never logged.
 #   FAKE_SCREEN_STATE/models.json  served as GET /api/model, when present
+#   FAKE_SCREEN_STATE/models-warmup  an integer N: the first N GET /api/model
+#                                  answer {"data":[]} (OpenCode 2.4.2 lists a
+#                                  config's providers only after a delay)
 #   FAKE_SCREEN_STATE/mode         `leak` adds a layer /etc/opencode-outside;
 #                                  `die` makes serve print FAKE-SERVER-LOG-MARKER
 #                                  on stderr and exit 1 before it listens
@@ -131,6 +134,9 @@ for name, row in (cfg.get("agents") or {}).items():
 PY
   if [[ -f "$state/models.json" ]]; then
     cp "$state/models.json" "$fixtures/api_model.json"
+  fi
+  if [[ -f "$state/models-warmup" ]]; then
+    cp "$state/models-warmup" "$fixtures/api_model.warmup"
   fi
   exec env FAKE_API_PASSWORD="${OPENCODE_PASSWORD:?}" python3 -B "$here/fake-api.py" "${port:?}" "$fixtures"
 }

@@ -5,7 +5,10 @@
 Headroom `0.45.0` is an opt-in standalone runtime at status `TRIAL`. The
 runtime listens only on `127.0.0.1:8787`. It is not installed by the workstation
 installer and does not optimize OpenCode traffic. The native OpenCode plugin is
-`HOLD`; MCP and explicit API integration are `NOT_EVALUATED`.
+`HOLD`; MCP and explicit API integration are `NOT_EVALUATED`. Routing an
+OpenCode provider through a Headroom proxy was compared on 2026-11-30 and is
+`NO_GO`: on OpenCode traffic Headroom compressed 0.1 % (build) to 7.6 %
+(reviewer) of input tokens, too little to justify the dependency.
 
 ## Architecture
 
@@ -181,3 +184,5 @@ Every mutation is routed through the CLI's dry-run-aware command wrapper.
 - [Runtime trial evidence](../headroom-runtime/docs/evidence/2026-09-12-runtime-trial.md)
 - [0.45.0 upgrade evidence](../headroom-runtime/docs/evidence/2026-11-30-upgrade-0.45.0.md)
 - [OpenCode plugin hold decision](../headroom-runtime/docs/decisions/2026-09-12-opencode-plugin-hold.md)
+- [OpenCode proxy-path decision](../headroom-runtime/docs/decisions/2026-11-30-opencode-proxy-path.md)
+- [OpenCode comparison evidence](../headroom-runtime/docs/evidence/2026-11-30-opencode-comparison.md)

@@ -304,8 +304,9 @@ hand-edited by this repository.
 OpenCode checks are guards against Headroom coupling, not ownership claims: the
 component does not impose JSON versus JSONC, edit OpenCode, Gateway, or shell
 configuration, or configure routing. The native OpenCode plugin is `HOLD`; MCP
-and explicit API integration are `NOT_EVALUATED`, and current OpenCode
-optimization is `NONE`. Audit uses `PASS`/`WARN`/`FAIL`/`ERROR` with exits
+and explicit API integration are `NOT_EVALUATED`, the provider-level proxy path
+is `NO_GO` (2026-11-30 comparison), and current OpenCode optimization is `NONE`.
+Audit uses `PASS`/`WARN`/`FAIL`/`ERROR` with exits
 `0`/`0`/`1`/`2`; removal warns about existing OpenCode integration but never
 repairs it.
 

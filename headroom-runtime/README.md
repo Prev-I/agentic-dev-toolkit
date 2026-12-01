@@ -14,6 +14,8 @@ not optimize any OpenCode traffic.
 | `docs/evidence/2026-09-12-runtime-trial.md` | Trial status evidence |
 | `docs/evidence/2026-11-30-upgrade-0.45.0.md` | Headroom 0.45.0 upgrade evidence |
 | `docs/decisions/2026-09-12-opencode-plugin-hold.md` | OpenCode plugin decision |
+| `docs/evidence/2026-11-30-opencode-comparison.md` | Direct vs Headroom comparison on OpenCode traffic |
+| `docs/decisions/2026-11-30-opencode-proxy-path.md` | OpenCode proxy-path decision (`NO_GO`) |
 
 ## Quick Start
 

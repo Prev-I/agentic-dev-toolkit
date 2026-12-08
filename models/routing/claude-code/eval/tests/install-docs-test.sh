@@ -45,17 +45,23 @@ assert s["model"] == "claude-opus-5-5" and "effortLevel" not in s, s
 want = {model: dict(entry) for model, entry in own.items()}
 want.setdefault("claude-opus-5-5", {})["effortLevel"] = "high"
 assert s["modelSettings"] == want, s["modelSettings"]
-assert s["env"] == {"MY_VAR": "1", "ANTHROPIC_DEFAULT_HAIKU_MODEL": "claude-haiku-5-5"}, s["env"]
+assert s["env"] == {"MY_VAR": "1",
+                    "ANTHROPIC_DEFAULT_OPUS_MODEL": "claude-opus-5-5",
+                    "ANTHROPIC_DEFAULT_SONNET_MODEL": "claude-sonnet-5-5",
+                    "ANTHROPIC_DEFAULT_HAIKU_MODEL": "claude-haiku-5-5",
+                    "ANTHROPIC_DEFAULT_FABLE_MODEL": "claude-fable-5-2"}, s["env"]
 assert len(pin_hook_commands(s)) == 1, s["hooks"]
 assert s["theme"] == "dark", s
 PY
 
   python3 "$workdir/rollback.py" "$workdir/settings.json"
   # The rollback names Build's model literally; it must be the fragment's.
-  python3 - "$bundle/settings.fragment.json" "$workdir/rollback.py" <<'PY' || fail "rollback does not name the fragment's model"
+  python3 - "$bundle/settings.fragment.json" "$workdir/rollback.py" <<'PY' || fail "rollback does not name the fragment's model and every env key"
 import json, sys
-model = json.load(open(sys.argv[1]))["model"]
-assert f'"{model}"' in open(sys.argv[2]).read(), model
+fragment = json.load(open(sys.argv[1]))
+rollback = open(sys.argv[2]).read()
+for name in [fragment["model"], *fragment["env"]]:
+    assert f'"{name}"' in rollback, name
 PY
   py - "$workdir/settings.json" "$user" <<'PY' || fail "rollback did not restore the user's own settings"
 import json, sys

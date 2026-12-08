@@ -26,7 +26,6 @@ from routing import (PERMISSION_FIELDS, PIN_HOOK_NAME, ROUTING_FIELDS, Frontmatt
                      hook_command_target, load_json, normalized, parse_agent,
                      pin_hook_commands)
 
-SETTINGS_KEYS = (("model",), ("env", "ANTHROPIC_DEFAULT_HAIKU_MODEL"))
 
 HOOK_TIMEOUT = 15
 # A pinned role with both overrides and extra members of several JSON types:
@@ -122,12 +121,14 @@ def compare(bundle, installed):
     if not isinstance(settings, dict):
         raise ValueError(f"{settings_path} is not a JSON object")
 
-    # Per-model keys come from the fragment, so a change of Build's model
-    # cannot leave the check comparing an entry nobody sets.
+    # Per-model keys and env slots come from the fragment, so a change of
+    # Build's model or of the slot set cannot leave the check comparing an
+    # entry nobody sets, or skipping one the bundle now sets.
     model_paths = tuple(("modelSettings", model, key)
                         for model, entry in fragment.get("modelSettings", {}).items()
                         for key in entry)
-    for path in SETTINGS_KEYS + model_paths:
+    env_paths = tuple(("env", name) for name in fragment.get("env", {}))
+    for path in (("model",),) + model_paths + env_paths:
         want, have = dig(fragment, path), dig(settings, path)
         if want != have:
             add("DRIFT", "settings." + ".".join(path), f"bundle={want!r} installed={have!r}")

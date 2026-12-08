@@ -57,7 +57,24 @@ assert fragment["model"] == "claude-opus-5-5"
 # A top-level effortLevel in ~/.claude/settings.json is ignored by Opus 5.5 and
 # later models (evidence E3), so Build's effort is set per model.
 assert fragment["modelSettings"] == {"claude-opus-5-5": {"effortLevel": "high"}}
-assert fragment["env"] == {"ANTHROPIC_DEFAULT_HAIKU_MODEL": "claude-haiku-5-5"}
+assert fragment["env"] == {
+    "ANTHROPIC_DEFAULT_OPUS_MODEL": "claude-opus-5-5",
+    "ANTHROPIC_DEFAULT_SONNET_MODEL": "claude-sonnet-5-5",
+    "ANTHROPIC_DEFAULT_HAIKU_MODEL": "claude-haiku-5-5",
+    "ANTHROPIC_DEFAULT_FABLE_MODEL": "claude-fable-5-2",
+}, fragment["env"]
+# A per-call `model` on an Agent call takes an alias only, so a plugin's
+# `model: "sonnet"` lands on whatever the sonnet slot names. Each slot must name
+# the model the profile itself runs for that family, or the two drift apart on
+# the next model change.
+profile = {"settings.fragment.json": fragment["model"]}
+profile.update({f"agents/{name}.md": parse_agent(path)[0]["model"] for name, path in agents.items()})
+for where, model_id in profile.items():
+    parts = model_id.split("-")
+    assert len(parts) > 2 and parts[0] == "claude", f"{where}: {model_id!r} is not a full claude-<family>-... ID"
+    family = parts[1]
+    slot = f"ANTHROPIC_DEFAULT_{family.upper()}_MODEL"
+    assert fragment["env"].get(slot) == model_id, f"{where} runs {model_id}, but {slot} is {fragment['env'].get(slot)!r}"
 assert registers_pin_hook(fragment)
 
 policy = (bundle / "model-routing.md").read_text(encoding="utf-8")

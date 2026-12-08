@@ -32,14 +32,16 @@ for r in rows:
         seen.add(where)
     elif where == "settings.fragment.json":
         actual = (fragment["model"], fragment["modelSettings"][fragment["model"]]["effortLevel"])
-    elif where == "env.ANTHROPIC_DEFAULT_HAIKU_MODEL":
-        actual = (fragment["env"]["ANTHROPIC_DEFAULT_HAIKU_MODEL"], None)
+    elif where.startswith("env.") and where[4:] in fragment["env"]:
+        actual = (fragment["env"][where[4:]], None)
+        seen.add(where)
     else:
         raise AssertionError(f"unknown location {where}")
     assert (r["model"], effort(r["effort"])) == actual, f"{r['role']}: README {r} vs bundle {actual}"
 
 agents = {f"agents/{p.name}" for p in (bundle / "agents").glob("*.md")}
-assert seen == agents, f"README rows {sorted(seen)} vs agent files {sorted(agents)}"
+slots = {f"env.{name}" for name in fragment["env"]}
+assert seen == agents | slots, f"README rows {sorted(seen)} vs bundle {sorted(agents | slots)}"
 PY
 
 printf 'PASS: docs-test\n'

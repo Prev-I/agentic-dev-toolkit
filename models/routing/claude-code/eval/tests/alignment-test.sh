@@ -106,8 +106,29 @@ install_bundle; edit_settings 's["modelSettings"]["claude-opus-5-5"]["effortLeve
 assert_eq 1 "$rc"; assert_contains "$out" "settings.modelSettings.claude-opus-5-5.effortLevel"
 install_bundle; edit_settings 'del s["modelSettings"]'; run_check
 assert_eq 1 "$rc"; assert_contains "$out" "settings.modelSettings.claude-opus-5-5.effortLevel"
-install_bundle; edit_settings 's["env"]["ANTHROPIC_DEFAULT_HAIKU_MODEL"]="claude-sonnet-5-5"'; run_check
-assert_eq 1 "$rc"; assert_contains "$out" "ANTHROPIC_DEFAULT_HAIKU_MODEL"
+for slot in OPUS SONNET HAIKU FABLE; do
+  var="ANTHROPIC_DEFAULT_${slot}_MODEL"
+  install_bundle; edit_settings "s['env']['$var']='claude-other-1-0'"; run_check
+  assert_eq 1 "$rc"; assert_contains "$out" "settings.env.$var"
+  install_bundle; edit_settings "del s['env']['$var']"; run_check
+  assert_eq 1 "$rc"; assert_contains "$out" "settings.env.$var"
+done
+
+# The env keys compared come from the fragment: a slot the bundle adds is
+# checked without editing the check. Run from a copy of the bundle whose
+# fragment sets one more key.
+copy="$workdir/bundle-copy"; rm -rf "$copy"; cp -a "$bundle" "$copy"
+python3 - "$copy/settings.fragment.json" <<'PY2'
+import json, sys
+f = json.load(open(sys.argv[1])); f["env"]["ANTHROPIC_DEFAULT_PROBE_MODEL"] = "claude-probe-1-0"
+json.dump(f, open(sys.argv[1], "w"))
+PY2
+install_bundle; cp "$copy/settings.fragment.json" "$live/settings.json"
+edit_settings "s['env']['ANTHROPIC_DEFAULT_PROBE_MODEL']='claude-other-1-0'"
+set +e
+HOME="$home" CLAUDE_CONFIG_DIR="$live" PATH="$stubs:$PATH" bash "$copy/eval/check-alignment.sh" >"$workdir/out" 2>&1; rc=$?
+set -e
+assert_eq 1 "$rc"; assert_contains "$(cat "$workdir/out")" "settings.env.ANTHROPIC_DEFAULT_PROBE_MODEL"
 install_bundle; edit_settings 'del s["hooks"]'; run_check
 assert_eq 1 "$rc"; assert_contains "$out" "settings.hooks.PreToolUse"
 

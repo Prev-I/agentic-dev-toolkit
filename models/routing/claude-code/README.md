@@ -17,7 +17,8 @@ amended by [Haiku roles on Haiku 5.5](docs/decisions/2026-10-09-haiku-roles-on-h
 [the Explore and escalation triggers](docs/decisions/2026-10-10-explore-and-escalation-triggers.md),
 [the hook resolving Python through mise](docs/decisions/2026-10-10-hook-resolves-python-through-mise.md)
 [the alignment check running the hook](docs/decisions/2026-10-10-alignment-check-runs-the-hook.md)
-and [Expert on Fable 5.2](docs/decisions/2026-11-10-expert-on-fable-5-2.md).
+[Expert on Fable 5.2](docs/decisions/2026-11-10-expert-on-fable-5-2.md)
+and [the alias slots pinned to the profile](docs/decisions/2026-12-08-alias-slots-pinned.md).
 
 ## Model map
 
@@ -30,9 +31,20 @@ and [Expert on Fable 5.2](docs/decisions/2026-11-10-expert-on-fable-5-2.md).
 | Scout | `agents/scout.md` | `claude-haiku-5-5` | `medium` |
 | Reviewer | `agents/reviewer.md` | `claude-opus-5-5` | `high` |
 | Expert | `agents/expert.md` | `claude-fable-5-2` | `xhigh` |
-| Background tasks | `env.ANTHROPIC_DEFAULT_HAIKU_MODEL` | `claude-haiku-5-5` | — |
+| `opus` alias | `env.ANTHROPIC_DEFAULT_OPUS_MODEL` | `claude-opus-5-5` | — |
+| `sonnet` alias | `env.ANTHROPIC_DEFAULT_SONNET_MODEL` | `claude-sonnet-5-5` | — |
+| `haiku` alias, background tasks | `env.ANTHROPIC_DEFAULT_HAIKU_MODEL` | `claude-haiku-5-5` | — |
+| `fable` alias | `env.ANTHROPIC_DEFAULT_FABLE_MODEL` | `claude-fable-5-2` | — |
 
-The background slot has no effort setting of its own; see deviation 4.
+The four alias slots decide what `opus`, `sonnet`, `haiku` and `fable` resolve
+to. Observed for `--model` and for a per-call `model` on an `Agent` dispatch;
+the docs say the same for `/model`. An alias in an agent file's frontmatter was
+not observed. Each slot names the model the profile runs for that family, so
+the profile runs one version per family: `eval/tests/profile-test.sh` fails if
+any role's model differs from its family's slot. Putting two roles on different
+versions of one family therefore means changing that test, with a decision
+record. The slots have no effort setting of their own; the background slot is
+covered in deviation 4.
 `eval/tests/docs-test.sh` fails if this table disagrees with the agent files or
 the settings fragment.
 
@@ -56,6 +68,13 @@ that removes `model` and `effort` from calls to `reviewer`, `expert`, `scout`,
 `Explore` and `planner`, so their frontmatter applies. `general-purpose` is
 left alone, so Superpowers can still pick a cheaper or stronger model or effort
 per task.
+
+A per-call `model` on an `Agent` call takes an alias only, never a full model
+ID. What Superpowers, or another plugin such as pstack, picks there is
+therefore a family, and the alias slots in the settings fragment decide the
+version: `model: "sonnet"` lands on `claude-sonnet-5-5`, not on whatever
+Claude Code's default for `sonnet` becomes. See the
+[alias slot decision](docs/decisions/2026-12-08-alias-slots-pinned.md).
 
 `CLAUDE_CODE_EFFORT_LEVEL` still overrides every agent's `effort` and Build's
 saved level, by design: it is an explicit choice. Leave it unset for the
@@ -135,8 +154,10 @@ cp models/routing/claude-code/model-routing.md ~/.claude/rules/
 `cp` overwrites agent files with the same names. Check `~/.claude/agents/`
 before copying if you keep your own `Explore.md` or `general-purpose.md`.
 
-Merge the settings fragment. This sets the routing-owned keys, adds to `env`,
-appends the hook entry once, and leaves every other key alone:
+Merge the settings fragment. This sets the routing-owned keys, sets the four
+alias slots in `env` (overwriting any value of your own for them, such as a
+`[1m]` variant or a provider's model ID), appends the hook entry once, and
+leaves every other key alone:
 
 ```bash
 python3 - models/routing/claude-code/settings.fragment.json ~/.claude/settings.json <<'PY'
@@ -175,7 +196,9 @@ if not opus:
 if not model_settings:
     settings.pop("modelSettings", None)
 env = settings.get("env", {})
-env.pop("ANTHROPIC_DEFAULT_HAIKU_MODEL", None)
+for slot in ("ANTHROPIC_DEFAULT_OPUS_MODEL", "ANTHROPIC_DEFAULT_SONNET_MODEL",
+             "ANTHROPIC_DEFAULT_HAIKU_MODEL", "ANTHROPIC_DEFAULT_FABLE_MODEL"):
+    env.pop(slot, None)
 if not env:
     settings.pop("env", None)
 hooks = settings.get("hooks", {})
@@ -194,7 +217,8 @@ rm ~/.claude/agents/{planner,general-purpose,Explore,scout,reviewer,expert}.md \
   ~/.claude/hooks/pin-agent-model.sh ~/.claude/rules/model-routing.md
 ```
 
-This removes `model` and Opus 5.5's saved effort outright. If you had your own
+This removes `model`, Opus 5.5's saved effort and the four alias slots
+outright. If you had your own
 values before installing, take them back from the dated backup. That includes a
 level saved with `/effort` on Opus 5.5 before installing: `/effort` writes the
 same key the merge sets, so the rollback removes it too. Restore it with
@@ -229,7 +253,7 @@ drift, `2` usage error or nothing installed.
 
 | Severity | Covers | Fails |
 |---|---|---|
-| `DRIFT` | settings `model`, `modelSettings.claude-opus-5-5.effortLevel`, `env.ANTHROPIC_DEFAULT_HAIKU_MODEL`, the hook registration; each agent's `model`, `effort`, `tools`, `disallowedTools`, `maxTurns`, `permissionMode`; the hook script's content and exec bit, and a test run of it that does not pin; a missing agent, hook or policy file | yes |
+| `DRIFT` | settings `model`, `modelSettings.claude-opus-5-5.effortLevel`, every `env` key the fragment sets, the hook registration; each agent's `model`, `effort`, `tools`, `disallowedTools`, `maxTurns`, `permissionMode`; the hook script's content and exec bit, and a test run of it that does not pin; a missing agent, hook or policy file | yes |
 | `STALE` | agent prompt bodies; the policy's content | no |
 
 Everything else in your configuration is yours and is never reported. It
@@ -256,7 +280,10 @@ and, for Claude Code 2.1.295, the Haiku 5.5 and Fable 5.1 pairs and the
 effort each request actually carries,
 [`docs/evidence/2026-10-09-capability.md`](docs/evidence/2026-10-09-capability.md);
 the Fable 5.2 pair on Claude Code 2.1.322 is in
-[`docs/evidence/2026-11-10-capability.md`](docs/evidence/2026-11-10-capability.md).
+[`docs/evidence/2026-11-10-capability.md`](docs/evidence/2026-11-10-capability.md);
+what the alias slots select, directly and on an `Agent` dispatch, on Claude
+Code 2.1.339 is in
+[`docs/evidence/2026-12-08-alias-slots.md`](docs/evidence/2026-12-08-alias-slots.md).
 Role fixtures, which would show each model is fit for its role, are out of
 scope.
 

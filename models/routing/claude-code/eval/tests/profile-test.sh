@@ -23,7 +23,7 @@ EXPECTED = {
     "Explore": {"model": "claude-haiku-5-5", "effort": "medium", "tools": "Read, Grep, Glob"},
     "scout": {"model": "claude-haiku-5-5", "effort": "medium", "tools": "WebSearch, WebFetch, Read, Grep, Glob"},
     "reviewer": {"model": "claude-opus-5-5", "effort": "high", "tools": "Read, Grep, Glob"},
-    "expert": {"model": "claude-fable-5-2", "effort": "xhigh", "maxTurns": "6",
+    "expert": {"model": "claude-fable-5-2", "effort": "xhigh", "maxTurns": "12",
                "tools": "Read, Grep, Glob",
                "disallowedTools": "Edit, Write, NotebookEdit, Bash, WebFetch, WebSearch, Agent"},
 }
@@ -50,6 +50,14 @@ for name in ("reviewer", "expert", "Explore", "scout"):
     # Claude Code 2.1.291 ignores Bash(...) patterns in a subagent's `tools`
     # and grants unrestricted Bash (evidence P5), so none may appear.
     assert not any(tool.startswith("Bash") for tool in tools), f"{name}: no Bash in any form"
+
+# In the runs observed, Claude Code did not tell a subagent its turn limit, and
+# a run stopped at the limit had reported nothing (evidence 2026-12-18, T1 and
+# T2). Expert's prompt therefore states the limit, and it must be the
+# frontmatter's.
+fields, body = parse_agent(agents["expert"])
+budget = f"Your run ends after {fields['maxTurns']} turns"
+assert budget in body, f"expert: the prompt must say {budget!r}"
 
 fragment = load_json(bundle / "settings.fragment.json")
 assert set(fragment) == {"model", "modelSettings", "env", "hooks"}, sorted(fragment)

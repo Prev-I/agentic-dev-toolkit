@@ -15,10 +15,11 @@ amended by [Haiku roles on Haiku 5.5](docs/decisions/2026-10-09-haiku-roles-on-h
 [Scout at medium](docs/decisions/2026-10-09-scout-at-medium.md),
 [the hook running Python isolated](docs/decisions/2026-10-10-hook-runs-python-isolated.md),
 [the Explore and escalation triggers](docs/decisions/2026-10-10-explore-and-escalation-triggers.md),
-[the hook resolving Python through mise](docs/decisions/2026-10-10-hook-resolves-python-through-mise.md)
-[the alignment check running the hook](docs/decisions/2026-10-10-alignment-check-runs-the-hook.md)
-[Expert on Fable 5.2](docs/decisions/2026-11-10-expert-on-fable-5-2.md)
-and [the alias slots pinned to the profile](docs/decisions/2026-12-08-alias-slots-pinned.md).
+[the hook resolving Python through mise](docs/decisions/2026-10-10-hook-resolves-python-through-mise.md),
+[the alignment check running the hook](docs/decisions/2026-10-10-alignment-check-runs-the-hook.md),
+[Expert on Fable 5.2](docs/decisions/2026-11-10-expert-on-fable-5-2.md),
+[the alias slots pinned to the profile](docs/decisions/2026-12-08-alias-slots-pinned.md)
+and [Expert's turn budget](docs/decisions/2026-12-18-expert-turn-budget.md).
 
 ## Model map
 
@@ -107,7 +108,9 @@ the main thread. Its plan is then handed to an ordinary (Build) session.
 2. **No provider separation for Expert.** Everything runs on one Anthropic
    account. Model and cost-tier separation is restored: Expert runs Fable 5.2
    `xhigh`, the scarce tier, while Build, Plan and Reviewer run Opus 5.5. It
-   also differs by a six-turn cap and escalation-only use. On this account
+   also differs by a twelve-turn cap
+   ([decision](docs/decisions/2026-12-18-expert-turn-budget.md)) and
+   escalation-only use. On this account
    Fable bills to usage credits (observed for 5.1, expected for 5.2), and an interactive session asks for
    consent before the first Fable request that does; see the
    [Expert decision record](docs/decisions/2026-11-10-expert-on-fable-5-2.md).
@@ -284,8 +287,11 @@ the Fable 5.2 pair on Claude Code 2.1.322 is in
 what the alias slots select, directly and on an `Agent` dispatch, on Claude
 Code 2.1.339 is in
 [`docs/evidence/2026-12-08-alias-slots.md`](docs/evidence/2026-12-08-alias-slots.md).
-Role fixtures, which would show each model is fit for its role, are out of
-scope.
+How nine Expert runs ended under the earlier six-turn limit, read from
+session transcripts on Claude Code 2.1.337 to 2.1.346, is in
+[`docs/evidence/2026-12-18-expert-turn-limit.md`](docs/evidence/2026-12-18-expert-turn-limit.md).
+The twelve-turn limit has not been run. Role fixtures, which would show each
+model is fit for its role, are out of scope.
 
 ## Smoke tests
 

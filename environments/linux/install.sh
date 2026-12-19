@@ -12,7 +12,7 @@ readonly KARPATHY_RAW_BASE='https://raw.githubusercontent.com/multica-ai/andrej-
 readonly KARPATHY_SKILL_PATH='skills/karpathy-guidelines/SKILL.md'
 # The installer's own version, declared with the other constants for parity
 # with the repository's other versioned scripts. Printed verbatim by --version.
-readonly SCRIPT_VERSION="0.5.2"
+readonly SCRIPT_VERSION="0.5.3"
 
 log() {
   printf '\n==> %s\n' "$*"
@@ -920,10 +920,14 @@ select_lttng_package() {
 
 install_system_packages() {
   local packages=(
-    bash-completion build-essential ca-certificates curl direnv gawk git gnupg jq
+    bash-completion build-essential ca-certificates curl direnv gawk git gnupg htop jq
     openssh-client pkg-config ripgrep tar unzip xz-utils zip
     libbz2-dev libffi-dev libicu-dev libkrb5-3 liblzma-dev libncursesw5-dev
     libreadline-dev
+    # The Linux command sandbox of the agent harnesses. Claude Code's needs
+    # bubblewrap and socat (the socket relay to its proxies outside the sandbox),
+    # and ripgrep above; Codex uses the first bwrap on PATH before its bundled one.
+    bubblewrap socat
     # Runtime library for the Azure DevOps MCP's optional native authentication integration.
     libsecret-1-0
     libsqlite3-dev libssl-dev tk-dev uuid-dev zlib1g-dev

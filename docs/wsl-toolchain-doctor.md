@@ -402,6 +402,8 @@ Three properties are deliberate, and all three are what the audit expects to see
 
 Keep such a block *outside* any installer-managed region of the profile: `environments/linux/install.sh` rewrites its own `# >>> agentic-dev-toolkit >>>` block wholesale and does not own these paths, so a block placed inside it is lost on the next install.
 
+From Windows, `wsl.exe <command>` starts Bash neither as a login shell nor interactively, so it reads none of these files and the block does not run. [`environments/windows/README.md`](../environments/windows/README.md), "Opening a WSL folder in VS Code from Windows", gives the form that does.
+
 The profile audit reads these lines as text and reports `SHELL_PROFILE_ALLOWLISTED_PATH` when it can see an allowlisted directory literally on a `PATH=` line. A block like the one above assigns through a variable, so no finding is emitted for it either way — the entry is still checked, on the live `PATH`, as `PATH_ALLOWLISTED_WINDOWS`.
 
 Extend the list for a single machine with `WTD_PATH_ALLOW`, colon-separated, matched as case-insensitive path substrings so a non-default install location still matches:

@@ -54,8 +54,9 @@ flag allows running on non-Debian distributions but these are untested.
 
 WSL is configured from two files with different scopes: `/etc/wsl.conf` is per-distribution and
 lives inside it, while `%USERPROFILE%\.wslconfig` configures the WSL2 virtual machine that every
-distribution shares. `environments/windows/` holds a reviewed `.wslconfig` template and explains
-why the installer does not write it — see
+distribution shares. `environments/windows/` holds a reviewed `.wslconfig` template, explains
+why the installer does not write it, and shows how to open a WSL folder in VS Code from Windows —
+see
 [`environments/windows/README.md`](environments/windows/README.md).
 
 ## Repository structure
@@ -73,7 +74,7 @@ agentic-dev-toolkit/
       install.sh                                   # Debian/Ubuntu workstation provisioner
     windows/
       .wslconfig                                   # Template: WSL2 VM settings, applied by hand
-      README.md                                    # wsl.conf vs .wslconfig, and the restart step
+      README.md                                    # wsl.conf vs .wslconfig, the restart step, VS Code from Windows
   catalog/
     software-catalog.env                           # Version pins install.sh loads; ships with it
   instructions/

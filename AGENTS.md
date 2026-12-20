@@ -17,7 +17,8 @@ executed.
 
 ```
 environments/linux/install.sh   The workstation installer — the main deliverable
-environments/windows/           Windows-side WSL2 VM settings; a template, never installed
+environments/windows/           Windows-side WSL2 VM settings (a template, never installed)
+                                and how to open a WSL folder in VS Code from Windows
 catalog/software-catalog.env    The version pins install.sh loads; ships with it as one bundle
 instructions/                   AGENTS.md pattern shipped to other projects
   AGENTS.md                     A TEMPLATE for consumers, not this repo's own

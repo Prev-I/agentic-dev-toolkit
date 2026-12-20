@@ -2,7 +2,8 @@
 
 WSL is configured from two files, in two different places, with two different
 scopes. Everything else under `environments/` runs inside a distribution; this
-directory holds the part that does not.
+directory holds the part that does not: the `.wslconfig` template, and how to
+open a distribution's folder in VS Code from the Windows side.
 
 ## The two files
 
@@ -209,3 +210,77 @@ The two do share a maintenance window. `interop.appendWindowsPath` in
 `/etc/wsl.conf` and everything in `.wslconfig` all wait for the same
 `wsl.exe --shutdown`, so apply both together and audit once afterwards rather
 than restarting twice.
+
+## Opening a WSL folder in VS Code from Windows
+
+From PowerShell, standing in the folder:
+
+```powershell
+wsl.exe code .
+```
+
+`wsl.exe` starts the command in the Linux path of the Windows current
+directory. `code` there is the launcher in the `bin` directory of the Windows
+VS Code installation, reached on the distribution's `PATH`, and it opens the
+folder in a VS Code window connected to WSL. Nothing from this repository is
+needed. This form assumes the WSL default, where the Windows `PATH` is appended;
+under the doctor's policy use the form in the next section.
+
+The working directory, observed on WSL 3.0.5.0 in the default distribution,
+with `wsl.exe pwd` in place of `code .`:
+
+| Current directory in Windows | Linux working directory |
+| --- | --- |
+| `\\wsl.localhost\<distro>\home\<user>\project` | `/home/<user>/project`, on the Linux filesystem |
+| `D:\project` | `/mnt/d/project`, across the Windows mount |
+
+The second row works, but is rarely what is wanted: a folder that lives on
+Windows is slower through `/mnt`, and plain `code .` opens it natively.
+
+### With `interop.appendWindowsPath=false`
+
+The policy `wsl-toolchain-doctor` audits, and sets with `fix`, takes the Windows
+`PATH` out of the distribution. `code` then resolves through the guarded profile
+block in [`docs/wsl-toolchain-doctor.md`](../../docs/wsl-toolchain-doctor.md),
+under "Putting an allowlisted directory back on PATH". `wsl.exe <command>` runs
+the command through the default shell, neither as a login shell nor
+interactively. Bash started that way reads no profile file: the block never runs
+and `code` is not found. Ask for both:
+
+```powershell
+wsl.exe bash -lic "code ."
+```
+
+`-l` makes Bash read `~/.profile`. `-i` takes it past the first lines of
+Ubuntu's `~/.bashrc`, which return when the shell is not interactive; the
+installer keeps its own block in that file, so a `PATH` block placed beside it
+needs the `-i`. Checked against Ubuntu's stock `~/.profile` and `~/.bashrc` with
+the block in either file, not on a machine where the policy is applied.
+
+### A shorter name
+
+A function in the PowerShell profile, the file `$PROFILE` names:
+
+```powershell
+if (-not (Test-Path $PROFILE)) { New-Item -Force $PROFILE }   # once, if the file is missing
+```
+
+```powershell
+function wcode { wsl.exe code . }
+```
+
+Where the doctor's policy is applied, the body is the command of the section
+above.
+
+Windows PowerShell 5.1 and PowerShell 7 each have a `$PROFILE` of their own. A
+profile is a script, so the execution policy applies to it: under `Restricted`,
+the default of Windows PowerShell 5.1 on Windows client editions, or under
+`AllSigned` without a signature, the profile is refused at start-up and the
+function is missing. `RemoteSigned`, the default of PowerShell 7 on Windows,
+loads a profile created locally.
+
+**A `.cmd` wrapper on `PATH` does not do this, which is why none ships here.**
+By default `cmd.exe` refuses a UNC path as its current directory. Started from
+PowerShell in `\\wsl.localhost\...`, it prints a warning and falls back to the
+Windows directory, so the wrapper would open `/mnt/c/Windows`. It works only
+from a folder on a drive letter, the case the table above advises against.

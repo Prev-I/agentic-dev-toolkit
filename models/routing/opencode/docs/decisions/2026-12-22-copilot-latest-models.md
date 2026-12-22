@@ -30,13 +30,17 @@ bundle and its manifest stay frozen.
   variants their roles use ([evidence](../evidence/2026-12-22-copilot-latest-capability.md)).
 - **Plan and Reviewer stay on Opus 5.5.** Copilot listed Opus 5.6 to the CLI but
   refused it on this account with a 400, and the service's own catalogue
-  omitted it. Pinning it would leave Plan and Reviewer without a model. Moving
-  them is a one-line change per role once Copilot serves Opus 5.6 to this
-  account, which likely needs the organization's Copilot model policy.
+  omitted it. Pinning it would leave Plan and Reviewer without a model. They
+  can move once Copilot serves Opus 5.6 to this account, which likely needs the
+  organization's Copilot model policy. That move touches the config, the
+  manifest, the routing policy's family table and Superpowers row, and the
+  observer fixture's Plan and Reviewer rows.
 - **Breakglass is unchanged.** It stays on direct OpenAI, as the user asked.
   GPT-6.2 Sol could not be verified there because the service had no OpenAI
   credential, so it keeps GPT-6.1 Sol rather than an untested ID.
-- **Luna is already the newest.** No newer Luna is offered.
+- **Luna is already the newest.** The catalogue offers no Luna after
+  `gpt-6-luna`; GPT-6.2 Sol and GPT-6.3 Astra are likewise the newest of their
+  lines there ([evidence](../evidence/2026-12-22-copilot-latest-capability.md)).
 
 ## Known risks
 
@@ -59,11 +63,29 @@ bundle and its manifest stay frozen.
 `v2/opencode.jsonc`, `v2/manifests/current-routing-targets.json` and
 `v2/.opencode/model-routing.md` carry the new profile. `v2-bundle-test.sh` no
 longer requires the v2 models to equal the frozen 1.x manifest: it keeps the
-role set, modes and forbidden references tied to 1.x, takes the models from
+role set, variants, modes and forbidden references tied to 1.x, takes the models from
 the v2 manifest, and asserts that only Breakglass is on `openai`. The v2 mock
 API fixtures and the observer fixtures that model an aligned v2 session follow
-the new pins. An installed profile needs `activate-profile.sh` run again with
-the new bundle, then `verify-effective-routing.sh --call`.
+the new pins. The Expert prompt, `v2/.opencode/agents/expert.md`, no longer
+says it needs an OpenAI subscription.
+
+An installed profile needs `v2/.opencode/.` copied again (the routing policy and
+the Expert prompt changed; the alignment check reports a body-only difference
+as STALE, exit 0, so it does not force the copy), `activate-profile.sh` run
+again with the new bundle, then `verify-effective-routing.sh`. Expect Breakglass
+to be MISMATCH, and the overall result with it, for as long as the service has
+no `openai` credential: the verifier reports a model that `/api/model` does not
+list. Every other role should PASS.
+
+## Monitoring And Rollback
+
+Watch Expert's answers for regressions after its move to GPT-6.3 Astra, and
+Build and General for the signals named in the
+[2026-10-03 alignment](2026-10-03-current-routing-alignment.md). To roll back,
+activate the previous profile, `v7-opencode2-2026-11-21`, from `main` at
+`bd6bb03` (`v2/opencode.jsonc` with `v2/manifests/current-routing-targets.json`),
+and copy that commit's `v2/.opencode/.` again. Its Expert needs an `openai`
+credential, which the service did not have on 2026-12-22.
 
 ## Evidence boundary
 

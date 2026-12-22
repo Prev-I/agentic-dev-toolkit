@@ -13,6 +13,20 @@ after start can be empty. The second read listed 35 models, 25 on
 `claude-opus-5.5`, `claude-sonnet-5.6`, `gpt-6.2-sol`, `gpt-6.3-astra`.
 `gpt-6-luna` adds `none`.
 
+The Copilot models in that read, by line, newest last:
+
+| Line | Models |
+|---|---|
+| Claude Opus | `claude-opus-5.5` |
+| Claude Sonnet | `claude-sonnet-5`, `claude-sonnet-5.5`, `claude-sonnet-5.6` |
+| Claude Haiku | `claude-haiku-4.5`, `claude-haiku-5.5` |
+| GPT Sol | `gpt-5.6-sol`, `gpt-6-sol`, `gpt-6.1-sol`, `gpt-6.2-sol` |
+| GPT Luna | `gpt-5.6-luna`, `gpt-6-luna` |
+| GPT Astra | `gpt-6-astra`, `gpt-6.2-astra`, `gpt-6.3-astra` |
+
+The rest were `auto`, `gpt-5.3-codex`, `gpt-6.1-terra`, four Gemini models,
+`grok-4.7` and two `mai-code-2` models, none of them on a routed line.
+
 `claude-opus-5.6` was **not** in the service's catalogue, although the CLI's
 `opencode models` listed `github-copilot/claude-opus-5.6`. The provider's base
 URL is Copilot Business. `opencode auth list` showed one stored credential,

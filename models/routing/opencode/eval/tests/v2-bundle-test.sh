@@ -114,8 +114,8 @@ v1_manifest = json.load(open(f"{v1root}/eval/manifests/current-routing-targets.j
 v2_manifest = json.load(open(f"{bundle}/manifests/current-routing-targets.json"))
 assert v2_manifest["format"] == "opencode-v2-routing-targets/1"
 # The v2 pins are the v2 manifest's. The frozen 1.x manifest still fixes the
-# role set, the modes and the forbidden references, but no longer the models:
-# the v2 profile moved on from it on 2026-12-22.
+# role set, the variants, the modes and the forbidden references, but no
+# longer the models: the v2 profile moved on from it on 2026-12-22.
 assert config["model"] == v2_manifest["default_model"], "default model"
 assert len(v1_manifest["agents"]) == 11
 assert set(v2_manifest["agents"]) == set(v1_manifest["agents"])
@@ -133,6 +133,7 @@ for role, target in v1_manifest["agents"].items():
         row["model"]["providerID"], row["model"]["model"], row["model"]["variant"],
         row.get("mode")), f"manifest mismatch for {role}"
     assert m["mode"] == target["mode"], f"mode drift for {role}"
+    assert m["variant"] == target["variant"], f"variant drift for {role}"
 
 assert config.get("$schema") == "https://opencode.ai/config.json", "$schema"
 for key in ("agent", "permission", "plugin", "provider", "server"):

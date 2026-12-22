@@ -223,17 +223,27 @@ rm ~/.claude/agents/{planner,general-purpose,Explore,scout,reviewer,expert}.md \
 
 This removes `model`, Opus 5.6's saved effort and the four alias slots
 outright. If you had your own
-values before installing, take them back from the dated backup. That includes a
+values before installing, take them back from the dated backup made before the
+first install; each later install makes its own, holding the profile it
+replaced. That includes a
 level saved with `/effort` on Opus 5.6 before installing: `/effort` writes the
 same key the merge sets, so the rollback removes it too. Restore it with
 `/effort` or from the backup.
+
+An install upgraded from the 5.5 profile keeps
+`modelSettings.claude-opus-5-5.effortLevel: "high"`: the merge adds the 5.6 entry
+and does not remove the old one, and neither the alignment check nor the
+rollback looks at it. It is inert once `model` names 5.6; remove it by hand if
+you do not want it ([decision](docs/decisions/2026-12-22-opus-and-sonnet-5-6.md)).
 
 Build's effort is set under `modelSettings`, not as a top-level `effortLevel`:
 in `~/.claude/settings.json`, Opus 5.5 and later models ignore the top-level
 key ([decision](docs/decisions/2026-10-09-build-effort-in-model-settings.md)).
 An install made before that change left a top-level `effortLevel: "high"`;
 neither the merge nor the rollback touches it, so remove it by hand if you do
-not want it. It does not reach Opus 5.5, Sonnet 5.5 or Haiku 5.5; it still
+not want it. It did not reach Opus 5.5, Sonnet 5.5 or Haiku 5.5; for Opus 5.6
+and Sonnet 5.6 that is inferred from the settings reference below, not observed.
+It still
 applies to Fable 5.1, where Expert's frontmatter `effort` took precedence
 (evidence E1). The settings reference says models released after Opus 5.5
 ignore it; whether that covers Fable 5.2 was not observed, and Expert's

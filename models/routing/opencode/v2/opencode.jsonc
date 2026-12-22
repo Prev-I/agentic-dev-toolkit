@@ -192,7 +192,7 @@
     },
 
     // Escalation-only adviser. Astra runs on Copilot at xhigh, like every role
-    // but Breakglass: the separation is by model family and by escalation-only
+    // but Breakglass: the separation is by model line and by escalation-only
     // use, not by provider (decision 2026-12-22-copilot-latest-models).
     "expert": {
       "mode": "subagent",

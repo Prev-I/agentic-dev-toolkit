@@ -3,7 +3,9 @@
 ## Decision
 
 The user moved the profile to the newest release of each model family. Opus and
-Sonnet change; Haiku 5.5 and Fable 5.2 were already the newest releases and stay.
+Sonnet change. Haiku and Fable stay: Claude Code's Claude API reference, with its
+model table cached on 2026-12-10, lists Haiku 5.5 as the current Haiku and Fable
+5.2 as the newest Fable, the releases the profile already runs.
 
 | Role or slot | Before | After | Effort |
 |---|---|---|---|

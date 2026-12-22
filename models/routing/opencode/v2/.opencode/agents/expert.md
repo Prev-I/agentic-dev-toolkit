@@ -35,8 +35,8 @@ packet and return a structured recommendation.
 
 ## Availability
 
-This agent runs on direct OpenAI and requires an active OpenAI subscription. If
-the model is unavailable, the calling agent should proceed with its own best
+This agent runs on GitHub Copilot, like the roles that call it. If the model
+is unavailable, the calling agent should proceed with its own best
 judgment and document the uncertainty.
 
 ## Input

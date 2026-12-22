@@ -282,6 +282,20 @@ def assistant_uses(entries):
     return sorted(uses)
 
 
+def missing_default_permissions(profile_permissions, permissions):
+    """The profile's non-`subagent` rules whose action PERMISSIONS never names.
+
+    These are defaults, not routing-owned rules: one existing entry for the same
+    action, whatever its resource or effect, is the user's choice and wins.
+    """
+    def entries(value):
+        return [e for e in value if isinstance(e, dict)] if isinstance(value, list) else []
+    # A list, not a set: a malformed action may be unhashable.
+    named = [e.get("action") for e in entries(permissions)]
+    return [e for e in entries(profile_permissions)
+            if e.get("action") != "subagent" and e.get("action") not in named]
+
+
 def breakglass_decision(permissions, agent_name="breakglass"):
     """The effective permission entry that decides a subagent call to AGENT_NAME.
 

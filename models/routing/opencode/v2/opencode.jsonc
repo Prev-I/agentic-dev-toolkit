@@ -19,7 +19,7 @@
   "model": {"providerID": "github-copilot", "model": "gpt-6.2-sol"},
 
   "permissions": [
-    // Web search via Exa AI - requires OPENCODE_ENABLE_EXA=true in the environment.
+    // Web search. 2.x also needs a provider choice: see README.md, "Web search on 2.x".
     {"action": "websearch", "resource": "*", "effect": "allow"},
 
     // Breakglass is never reachable through ordinary subagent delegation.

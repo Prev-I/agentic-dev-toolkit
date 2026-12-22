@@ -229,6 +229,25 @@ run_check && fail "a V1-shaped live config must be DRIFT"
 grep -q 'live config is OpenCode 1.x-shaped; run convert-v1-config' "$workdir/out.txt" \
   || fail "V1 drift must carry the conversion message"
 
+# --- profile default permissions -------------------------------------------
+# No top-level rule at all for an action the profile sets a default for: DRIFT.
+# A user rule for that action, whatever its effect, is the user's choice.
+setup_aligned
+edit_config 'd["permissions"] = [e for e in d["permissions"] if e["action"] != "websearch"]'
+rc=0; run_check || rc=$?
+[[ $rc == 1 ]] || fail "a missing profile default permission must exit 1, got $rc"
+grep -q 'permissions\[action=websearch\]' "$workdir/out.txt" || fail "drift must name the missing action"
+
+setup_aligned
+edit_config 'd["permissions"] = [dict(e, effect="deny") if e["action"] == "websearch" else e for e in d["permissions"]]'
+run_check || { cat "$workdir/out.txt"; fail "a user deny for a defaulted action must not be drift"; }
+
+# A malformed action is DRIFT, never a crash.
+setup_aligned
+edit_config 'd["permissions"] = [dict(e, action=["websearch"]) if e["action"] == "websearch" else e for e in d["permissions"]]'
+run_check && fail "a malformed websearch action must be DRIFT"
+[[ "$(report_status)" == DRIFT ]] || fail "a malformed action must still write a DRIFT report"
+
 # --- user-owned keys are never reported ------------------------------------
 setup_aligned
 edit_config 'd["providers"] = {"mine": {"name": "x"}}; d["agents"]["my-own"] = {"model": {"providerID": "a", "model": "b"}}; d["permissions"].insert(0, {"action": "websearch", "resource": "*", "effect": "deny"}); d["websearch"] = {"x": 1}'

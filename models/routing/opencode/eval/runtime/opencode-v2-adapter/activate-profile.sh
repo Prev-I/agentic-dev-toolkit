@@ -7,12 +7,16 @@
 #
 # Exit 0 on success, 1 on refusal or conflict, 2 on usage.
 #
-# Only routing-owned keys change: `model`; `agents.<role>` for every role the
+# Routing-owned keys are replaced: `model`; `agents.<role>` for every role the
 # targets manifest declares (each row replaced whole); the top-level
 # `permissions` entries whose action is `subagent` (removed, then the profile's
 # appended last, because the list is ordered and the last match wins); and the
-# single `instructions` entry naming model-routing.md. Everything else is
-# preserved. A V1-shaped target is refused untouched.
+# single `instructions` entry naming model-routing.md. Everything else
+# already there is preserved. A V1-shaped target is refused untouched.
+#
+# The profile's other top-level `permissions` entries are defaults: each is added
+# at the front of the list, and only when the target has no entry for its action,
+# so every rule the user already has still wins.
 #
 # --model-routing is written normalised (os.path.normpath). check-alignment
 # expects it at <config-root>/model-routing.md, so any other location, or a file
@@ -199,6 +203,7 @@ def header_lines(profile_id, source_hash, commit, activated_at, stamp, undeclare
         "// come from the repository profile. Every other setting was preserved.",
         "// The pre-activation file, with its original comments, is retained verbatim",
         "// in the routing backup directory.",
+        "// Other profile permissions are defaults, added only for actions that had no rule.",
     ]
     if undeclared:
         lines += ["//", "// NOTE: undeclared agent rows preserved unchanged: %s" % ", ".join(undeclared)]
@@ -309,7 +314,8 @@ for role in roles:
     agents[role] = profile["agents"][role]
 
 document["permissions"] = (
-    [e for e in document.get("permissions", []) if e.get("action") != "subagent"]
+    v2config.missing_default_permissions(profile_permissions, document.get("permissions"))
+    + [e for e in document.get("permissions", []) if e.get("action") != "subagent"]
     + [e for e in profile_permissions if e.get("action") == "subagent"])
 
 routing_md = os.path.normpath(os.environ["MODEL_ROUTING"])
@@ -425,7 +431,8 @@ document = {
     "source_commit_is_complete_provenance": False,
     "activation_stamp": os.environ["STAMP"],
     "routing_owned_keys": "model, the declared agents rows, the subagent permissions entries "
-                          "and the model-routing.md instructions entry come from the repository profile",
+                          "and the model-routing.md instructions entry come from the repository profile; "
+                          "its other permissions are added only for actions that had no rule",
     "committed_to_repository": False,
 }
 with open(sys.argv[1], "w", encoding="utf-8") as handle:

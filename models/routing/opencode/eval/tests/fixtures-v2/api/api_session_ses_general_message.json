@@ -11,7 +11,7 @@
       "type": "assistant",
       "agent": "general",
       "model": {
-        "id": "gpt-6.1-sol",
+        "id": "gpt-6.2-sol",
         "providerID": "github-copilot",
         "variant": "medium"
       },

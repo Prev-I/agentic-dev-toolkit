@@ -15,7 +15,7 @@ PACKET = "\n".join(f"## {h}\n{CANARY}" for h in (
     "Risks", "Requesting agent", "Desired output"))
 
 
-def model(provider="github-copilot", model_id="gpt-6.1-sol", variant="high"):
+def model(provider="github-copilot", model_id="gpt-6.2-sol", variant="high"):
     return {"providerID": provider, "id": model_id, "variant": variant}
 
 
@@ -130,7 +130,7 @@ def build(base):
               route=model(model_id="claude-opus-5.5", variant="high"))
     add_session(db, "ses_v2_c_expert", repo, agent="expert", parent="ses_v2_parent2", start=4520)
     assistant(db, "ses_v2_c_expert", "c2_a", 4521, [text(CANARY)], agent="expert",
-              route=model(provider="openai", model_id="gpt-6-astra", variant="xhigh"))
+              route=model(provider="github-copilot", model_id="gpt-6.3-astra", variant="xhigh"))
 
     # Build root whose first assistant turn ran as plan: the root model comes
     # from build's own message, never from plan's.
@@ -222,12 +222,12 @@ def main():
         }, routing
         requests = {(r["agent"], r["provider"], r["model"], r["variant"]): r["requests"] for r in out["routing_requests"]}
         assert requests == {
-            ("build", "github-copilot", "gpt-6.1-sol", "high"): 10,
+            ("build", "github-copilot", "gpt-6.2-sol", "high"): 10,
             ("build", "github-copilot", "gpt-6-luna", "low"): 2,
             ("plan", "github-copilot", "claude-opus-5.5", "xhigh"): 2,
             # Children present in session_v2: counted per child agent.
             ("reviewer", "github-copilot", "claude-opus-5.5", "high"): 1,
-            ("expert", "openai", "gpt-6-astra", "xhigh"): 1,
+            ("expert", "github-copilot", "gpt-6.3-astra", "xhigh"): 1,
         }, requests
 
         # Gate: user approval counts, system/synthetic text never does; denied edits do not count.
@@ -260,7 +260,7 @@ def main():
             aligned = messages["ses_v2_aligned"]
             assert [m["data"]["role"] for m in aligned] == ["user", "assistant", "user", "assistant"]
             assert aligned[1]["skills"] == ["brainstorming"] and len(aligned[1]["texts"]) == 1
-            assert aligned[1]["data"]["providerID"] == "github-copilot" and aligned[1]["data"]["modelID"] == "gpt-6.1-sol"
+            assert aligned[1]["data"]["providerID"] == "github-copilot" and aligned[1]["data"]["modelID"] == "gpt-6.2-sol"
             assert aligned[1]["data"]["variant"] == "high" and aligned[1]["time"] == EPOCH + 1002
             assert aligned[3]["edits"] == [("src/aligned.py", "update")] and aligned[3]["snapshot_edits"] == []
             assert all("retries" not in m and "error" not in m["data"] for rows in messages.values() for m in rows)

@@ -113,16 +113,21 @@ config = run("load", f"{bundle}/opencode.jsonc")
 v1_manifest = json.load(open(f"{v1root}/eval/manifests/current-routing-targets.json"))
 v2_manifest = json.load(open(f"{bundle}/manifests/current-routing-targets.json"))
 assert v2_manifest["format"] == "opencode-v2-routing-targets/1"
-assert config["model"] == split(v1_manifest["default_model"]), "default model"
-assert v2_manifest["default_model"] == split(v1_manifest["default_model"])
+# The v2 pins are the v2 manifest's. The frozen 1.x manifest still fixes the
+# role set, the modes and the forbidden references, but no longer the models:
+# the v2 profile moved on from it on 2026-12-22.
+assert config["model"] == v2_manifest["default_model"], "default model"
 assert len(v1_manifest["agents"]) == 11
 assert set(v2_manifest["agents"]) == set(v1_manifest["agents"])
+assert set(config["agents"]) == set(v2_manifest["agents"]), "config role set"
 assert v2_manifest["breakglass"] == {"agent": "breakglass", "deny_as_subagent": True}
 assert v2_manifest["forbidden_model_references"] == v1_manifest["forbidden_model_references"]
+# Breakglass alone stays on direct OpenAI; every other role runs on Copilot.
+for role, m in v2_manifest["agents"].items():
+    want = "openai" if role == "breakglass" else "github-copilot"
+    assert m["providerID"] == want, f"{role}: provider {m['providerID']} != {want}"
 for role, target in v1_manifest["agents"].items():
     row = config["agents"][role]
-    expected = {**split(target["model"]), "variant": target["variant"]}
-    assert row["model"] == expected, f"{role}: {row['model']} != {expected}"
     m = v2_manifest["agents"][role]
     assert (m["providerID"], m["model"], m["variant"], m["mode"]) == (
         row["model"]["providerID"], row["model"]["model"], row["model"]["variant"],

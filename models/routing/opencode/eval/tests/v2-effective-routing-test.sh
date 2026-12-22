@@ -132,7 +132,7 @@ stop_server
 
 # 3. a variant /api/model does not offer for the model is a MISMATCH.
 fx=$(fresh novariant)
-edit "$fx/api_model.json" '(.data[] | select(.id == "gpt-6.1-sol") | .variants) |= map(select(.id != "high"))'
+edit "$fx/api_model.json" '(.data[] | select(.id == "gpt-6.2-sol") | .variants) |= map(select(.id != "high"))'
 serve "$fx"
 run_verify novariant
 assert_eq 1 "$rc"
@@ -287,8 +287,8 @@ export FAKE_OPENCODE_LOG="$workdir/opencode.log"
 OPENCODE_BIN="$root/tests/fixtures-v2/fake-opencode-run.sh" run_verify call --call
 assert_eq 0 "$rc"
 assert_eq PASS "$(jq -r .overall "$out")"
-assert_eq 'build@github-copilot/gpt-6.1-sol#high' "$(jq -r '.roles.build.called.used' "$out")"
-assert_eq 'expert@openai/gpt-6-astra#xhigh' "$(jq -r '.roles.expert.called.used' "$out")"
+assert_eq 'build@github-copilot/gpt-6.2-sol#high' "$(jq -r '.roles.build.called.used' "$out")"
+assert_eq 'expert@github-copilot/gpt-6.3-astra#xhigh' "$(jq -r '.roles.expert.called.used' "$out")"
 assert_eq true "$(jq -r '.roles.build.called.tool_called' "$out")"
 assert_eq 0.026 "$(jq -r '.roles.build.called.cost' "$out")"
 assert_eq 11 "$(grep -c '^password_set=yes ' "$FAKE_OPENCODE_LOG")"
@@ -317,7 +317,7 @@ OPENCODE_BIN="$root/tests/fixtures-v2/fake-opencode-run.sh" run_verify callbad -
 assert_eq 1 "$rc"
 assert_eq MISMATCH "$(role_status build)"
 assert_eq 'build@github-copilot/gpt-6-luna#high' "$(jq -r '.roles.build.called.used' "$out")"
-assert_contains "$(jq -r '.roles.build.called_mismatches | join(" ")' "$out")" "expected build@github-copilot/gpt-6.1-sol#high"
+assert_contains "$(jq -r '.roles.build.called_mismatches | join(" ")' "$out")" "expected build@github-copilot/gpt-6.2-sol#high"
 assert_eq PASS "$(jq -r '.roles.build.neutral.status' "$out")"
 assert_eq PASS "$(role_status plan)"
 stop_server

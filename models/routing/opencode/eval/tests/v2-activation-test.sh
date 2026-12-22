@@ -489,9 +489,9 @@ mkdir -p "$filter_root"
 printf '{"providers": {"openai": {}, "github-copilot": {"models": {}}}}\n' >"$filter_root/opencode.jsonc"
 activate "$filter_root" "$workspace/filter/backups" >/dev/null 2>"$workspace/filter.err" \
   || fail "filter-only provider refused: $(<"$workspace/filter.err")"
-assert_contains "$(<"$workspace/filter.err")" "agents.expert assigns openai/gpt-6-astra; provider openai declares no entry"
+assert_contains "$(<"$workspace/filter.err")" "agents.breakglass assigns openai/gpt-6.1-sol; provider openai declares no entry"
 assert_contains "$(<"$workspace/filter.err")" "checks it against /api/model"
-python3 "$helper" load "$filter_root/opencode.jsonc" | jq -e '.providers.openai == {} and .agents.expert.model.variant == "xhigh"' >/dev/null \
+python3 "$helper" load "$filter_root/opencode.jsonc" | jq -e '.providers.openai == {} and .agents.breakglass.model.variant == "max"' >/dev/null \
   || fail "filter-only provider activation did not write the routing rows"
 # ...but a model entry that exists and lacks the variant is still refused.
 python3 - "$workspace/profile.json" "$workspace/max-profile.json" <<'PY2'

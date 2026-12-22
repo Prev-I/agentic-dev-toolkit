@@ -23,7 +23,7 @@
     },
     {
       "providerID": "github-copilot",
-      "id": "gpt-6.1-sol",
+      "id": "gpt-6.2-sol",
       "variants": [
         {
           "id": "low"
@@ -65,7 +65,7 @@
     },
     {
       "providerID": "github-copilot",
-      "id": "claude-sonnet-5.5",
+      "id": "claude-sonnet-5.6",
       "variants": [
         {
           "id": "low"
@@ -85,8 +85,8 @@
       ]
     },
     {
-      "providerID": "openai",
-      "id": "gpt-6-astra",
+      "providerID": "github-copilot",
+      "id": "gpt-6.3-astra",
       "variants": [
         {
           "id": "low"

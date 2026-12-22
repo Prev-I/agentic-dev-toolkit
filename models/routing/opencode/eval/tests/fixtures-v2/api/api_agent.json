@@ -31,7 +31,7 @@
       "id": "build",
       "name": "Build",
       "model": {
-        "id": "gpt-6.1-sol",
+        "id": "gpt-6.2-sol",
         "providerID": "github-copilot",
         "variant": "high"
       },
@@ -65,7 +65,7 @@
       "id": "compaction",
       "name": "Compaction",
       "model": {
-        "id": "claude-sonnet-5.5",
+        "id": "claude-sonnet-5.6",
         "providerID": "github-copilot",
         "variant": "low"
       },
@@ -99,8 +99,8 @@
       "id": "expert",
       "name": "Expert",
       "model": {
-        "id": "gpt-6-astra",
-        "providerID": "openai",
+        "id": "gpt-6.3-astra",
+        "providerID": "github-copilot",
         "variant": "xhigh"
       },
       "request": {
@@ -167,7 +167,7 @@
       "id": "general",
       "name": "General",
       "model": {
-        "id": "gpt-6.1-sol",
+        "id": "gpt-6.2-sol",
         "providerID": "github-copilot",
         "variant": "medium"
       },

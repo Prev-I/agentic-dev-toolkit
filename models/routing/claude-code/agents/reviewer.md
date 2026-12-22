@@ -1,7 +1,7 @@
 ---
 name: reviewer
 description: Independent read-only code reviewer. Validates spec compliance, correctness, security and maintainability of a diff or implementation, and returns prioritized findings. Never modifies files.
-model: claude-opus-5-5
+model: claude-opus-5-6
 effort: high
 tools: Read, Grep, Glob
 ---

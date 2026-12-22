@@ -6,8 +6,8 @@
     "id": "expert",
     "name": "Expert",
     "model": {
-      "id": "gpt-6-astra",
-      "providerID": "openai",
+      "id": "gpt-6.3-astra",
+      "providerID": "github-copilot",
       "variant": "xhigh"
     },
     "request": {

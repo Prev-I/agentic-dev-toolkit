@@ -11,8 +11,8 @@
       "type": "assistant",
       "agent": "expert",
       "model": {
-        "id": "gpt-6-astra",
-        "providerID": "openai",
+        "id": "gpt-6.3-astra",
+        "providerID": "github-copilot",
         "variant": "xhigh"
       },
       "cost": 0.017,

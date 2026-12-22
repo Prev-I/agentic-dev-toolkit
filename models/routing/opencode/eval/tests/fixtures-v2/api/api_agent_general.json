@@ -6,7 +6,7 @@
     "id": "general",
     "name": "General",
     "model": {
-      "id": "gpt-6.1-sol",
+      "id": "gpt-6.2-sol",
       "providerID": "github-copilot",
       "variant": "medium"
     },

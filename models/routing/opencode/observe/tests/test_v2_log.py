@@ -32,7 +32,7 @@ def write_log(directory):
         # 2.x era: no stream line; llm runtime selected has no session.id.
         line(2, "llm runtime selected", **{"llm.runtime": "native", "llm.provider": "github-copilot", "llm.model": "gpt-6-luna"}),
         line(1500, "stream error", **{"session.id": "ses_log", "agent": "build", "providerID": "github-copilot",
-                                      "modelID": "gpt-6.1-sol", "mode": "primary", "error.error": "429 rate limit " + "x"}),
+                                      "modelID": "gpt-6.2-sol", "mode": "primary", "error.error": "429 rate limit " + "x"}),
         line(1511, "other", **{"session.id": "ses_log", "run": "run_b", "role": "cli"}),
     ]
     (directory / "opencode.log").write_text("\n".join(lines) + "\n")
@@ -94,7 +94,7 @@ def main():
         assert not any("opus" in item for _, item in routing)
         requests = {(r["agent"], r["provider"], r["model"], r["variant"]): r["requests"] for r in out["routing_requests"]}
         assert requests == {("build", "github-copilot", "gpt-6-luna", "low"): 1,
-                            ("build", "github-copilot", "gpt-6.1-sol", "high"): 1,
+                            ("build", "github-copilot", "gpt-6.2-sol", "high"): 1,
                             ("title", "github-copilot", "gpt-6-luna", "low"): 1}, requests
 
         # No log directory: requests still come from the message loop.

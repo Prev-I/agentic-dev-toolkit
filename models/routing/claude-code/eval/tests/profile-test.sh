@@ -17,12 +17,12 @@ from routing import (PERMISSION_FIELDS, ROUTING_FIELDS, load_json, normalized,
 
 bundle = Path(sys.argv[1])
 EXPECTED = {
-    "planner": {"model": "claude-opus-5-5", "effort": "xhigh", "permissionMode": "plan",
+    "planner": {"model": "claude-opus-5-6", "effort": "xhigh", "permissionMode": "plan",
                 "disallowedTools": "Edit, Write, NotebookEdit"},
-    "general-purpose": {"model": "claude-sonnet-5-5", "effort": "medium"},
+    "general-purpose": {"model": "claude-sonnet-5-6", "effort": "medium"},
     "Explore": {"model": "claude-haiku-5-5", "effort": "medium", "tools": "Read, Grep, Glob"},
     "scout": {"model": "claude-haiku-5-5", "effort": "medium", "tools": "WebSearch, WebFetch, Read, Grep, Glob"},
-    "reviewer": {"model": "claude-opus-5-5", "effort": "high", "tools": "Read, Grep, Glob"},
+    "reviewer": {"model": "claude-opus-5-6", "effort": "high", "tools": "Read, Grep, Glob"},
     "expert": {"model": "claude-fable-5-2", "effort": "xhigh", "maxTurns": "12",
                "tools": "Read, Grep, Glob",
                "disallowedTools": "Edit, Write, NotebookEdit, Bash, WebFetch, WebSearch, Agent"},
@@ -61,13 +61,13 @@ assert budget in body, f"expert: the prompt must say {budget!r}"
 
 fragment = load_json(bundle / "settings.fragment.json")
 assert set(fragment) == {"model", "modelSettings", "env", "hooks"}, sorted(fragment)
-assert fragment["model"] == "claude-opus-5-5"
+assert fragment["model"] == "claude-opus-5-6"
 # A top-level effortLevel in ~/.claude/settings.json is ignored by Opus 5.5 and
 # later models (evidence E3), so Build's effort is set per model.
-assert fragment["modelSettings"] == {"claude-opus-5-5": {"effortLevel": "high"}}
+assert fragment["modelSettings"] == {"claude-opus-5-6": {"effortLevel": "high"}}
 assert fragment["env"] == {
-    "ANTHROPIC_DEFAULT_OPUS_MODEL": "claude-opus-5-5",
-    "ANTHROPIC_DEFAULT_SONNET_MODEL": "claude-sonnet-5-5",
+    "ANTHROPIC_DEFAULT_OPUS_MODEL": "claude-opus-5-6",
+    "ANTHROPIC_DEFAULT_SONNET_MODEL": "claude-sonnet-5-6",
     "ANTHROPIC_DEFAULT_HAIKU_MODEL": "claude-haiku-5-5",
     "ANTHROPIC_DEFAULT_FABLE_MODEL": "claude-fable-5-2",
 }, fragment["env"]

@@ -23,16 +23,17 @@ state, not runtime capability state.
 
 ## Model Family Assignments
 
-The current routing alignment profile of 2026-10-03 assigns these roles. These
-are monitored operational choices, not claims of general model superiority:
+The current routing profile of 2026-12-22 assigns these roles. These are
+monitored operational choices, not claims of general model superiority:
 
 | Family | Strengths | Assigned Roles |
 |--------|-----------|----------------|
 | **Claude Opus 5.5** | Planning and independent review | plan, reviewer (Copilot) |
-| **Claude Sonnet 5.5** | Context summarization | compaction (Copilot) |
+| **Claude Sonnet 5.6** | Context summarization | compaction (Copilot) |
 | **GPT-6 Luna** | Lightweight metadata and navigation | title, summary, explore, scout (Copilot) |
-| **GPT-6.1 Sol** | Implementation, bounded execution and human-only recovery | build, general (Copilot); breakglass (direct OpenAI) |
-| **GPT-6 Astra** | Escalation-only advice | expert (direct OpenAI subscription) |
+| **GPT-6.2 Sol** | Implementation and bounded execution | build, general (Copilot) |
+| **GPT-6.1 Sol** | Human-only recovery | breakglass (direct OpenAI) |
+| **GPT-6.3 Astra** | Escalation-only advice | expert (Copilot) |
 
 Role-to-model assignment lives in `opencode.jsonc`. This document assigns work
 to roles; it never assigns a model.
@@ -45,12 +46,13 @@ shared blind spots, but it does not guarantee better review quality.
 
 Build and General use GPT models; Reviewer uses Claude. Plan and Reviewer still
 share the Opus family, so this does not provide independent-family review of planning.
-Expert uses Astra through direct OpenAI, preserving provider/quota separation
-from Copilot. Build and Expert remain within the broader GPT family; provider
-diversity does not guarantee cognitive independence.
-Breakglass and Build use the same Sol generation through different providers,
-preserving provider and credential separation but not model-generation
-separation.
+Expert uses Astra on Copilot, like every role except Breakglass, so it shares
+Copilot's provider and quota with the other roles. Build and Expert remain
+within the broader GPT family; a different model line does not guarantee
+cognitive independence.
+Breakglass is the only role on direct OpenAI, preserving provider and
+credential separation for human-only recovery. It stays on GPT-6.1 Sol, one
+generation behind Build.
 
 ## Role Descriptions
 
@@ -103,11 +105,11 @@ When Superpowers skills dispatch sub-agents, the following mapping applies:
 |---------------|-----------------|
 | Implementation work (brainstorming, TDD, parallel agents) | **general** |
 | Code review (requesting-code-review, receiving-code-review) | **reviewer** (Copilot Opus 5.5 high) |
-| Escalation beyond reviewer confidence | **expert** (direct OpenAI Astra xhigh) |
+| Escalation beyond reviewer confidence | **expert** (Copilot Astra xhigh) |
 
 ## Escalation to Expert
 
-The expert agent is advisory-only and requires an OpenAI subscription. Escalate when any of these
+The expert agent is advisory-only. Escalate when any of these
 conditions is met:
 
 1. **Architectural boundary decisions** — choosing between fundamentally different structural

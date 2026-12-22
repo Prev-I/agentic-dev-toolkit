@@ -74,7 +74,7 @@ assert_eq 0 "$rc"; assert_eq ALIGNED "$(status)"; assert_contains "$out" "STATUS
 install_bundle
 printf -- '---\nname: mine\ndescription: x\nmodel: claude-haiku-4-5\n---\nmine\n' >"$live/agents/mine.md"
 printf 'my rule\n' >"$live/rules/mine.md"
-edit_settings 's["theme"]="dark"; s["env"]["MY_VAR"]="1"; s["hooks"]["PreToolUse"].append({"matcher":"Bash","hooks":[{"type":"command","command":"/bin/true"}]}); s["modelSettings"]["claude-sonnet-5-5"]={"effortLevel":"low"}; s["modelSettings"]["claude-opus-5-5"]["autoCompactWindow"]="auto"'
+edit_settings 's["theme"]="dark"; s["env"]["MY_VAR"]="1"; s["hooks"]["PreToolUse"].append({"matcher":"Bash","hooks":[{"type":"command","command":"/bin/true"}]}); s["modelSettings"]["claude-sonnet-5-6"]={"effortLevel":"low"}; s["modelSettings"]["claude-opus-5-6"]["autoCompactWindow"]="auto"'
 run_check
 assert_eq 0 "$rc"; assert_eq ALIGNED "$(status)"
 
@@ -86,7 +86,7 @@ assert_eq 0 "$rc"; assert_eq ALIGNED "$(status)"
 
 # A changed agent model is drift, and the report names agent and field.
 install_bundle
-sed -i 's/^model: claude-opus-5-5$/model: claude-sonnet-5-5/' "$live/agents/reviewer.md"
+sed -i 's/^model: claude-opus-5-6$/model: claude-sonnet-5-6/' "$live/agents/reviewer.md"
 run_check
 assert_eq 1 "$rc"; assert_eq DRIFT "$(status)"
 assert_contains "$out" "agents/reviewer.md"; assert_contains "$out" "model"
@@ -100,12 +100,12 @@ install_bundle; printf 'extra prose\n' >>"$live/agents/reviewer.md"; run_check
 assert_eq 0 "$rc"; assert_eq STALE "$(status)"; assert_contains "$out" "STALE"
 
 # Settings routing keys.
-install_bundle; edit_settings 's["model"]="claude-sonnet-5-5"'; run_check
+install_bundle; edit_settings 's["model"]="claude-sonnet-5-6"'; run_check
 assert_eq 1 "$rc"; assert_contains "$out" "settings.model"
-install_bundle; edit_settings 's["modelSettings"]["claude-opus-5-5"]["effortLevel"]="medium"'; run_check
-assert_eq 1 "$rc"; assert_contains "$out" "settings.modelSettings.claude-opus-5-5.effortLevel"
+install_bundle; edit_settings 's["modelSettings"]["claude-opus-5-6"]["effortLevel"]="medium"'; run_check
+assert_eq 1 "$rc"; assert_contains "$out" "settings.modelSettings.claude-opus-5-6.effortLevel"
 install_bundle; edit_settings 'del s["modelSettings"]'; run_check
-assert_eq 1 "$rc"; assert_contains "$out" "settings.modelSettings.claude-opus-5-5.effortLevel"
+assert_eq 1 "$rc"; assert_contains "$out" "settings.modelSettings.claude-opus-5-6.effortLevel"
 for slot in OPUS SONNET HAIKU FABLE; do
   var="ANTHROPIC_DEFAULT_${slot}_MODEL"
   install_bundle; edit_settings "s['env']['$var']='claude-other-1-0'"; run_check

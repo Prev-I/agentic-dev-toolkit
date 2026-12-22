@@ -24,12 +24,12 @@ for marker, name in (("Merge the settings fragment", "merge.py"), ("To roll back
     (work / name).write_text(block.group(1) + "\n", encoding="utf-8")
 PY
 
-# The user's own modelSettings in three shapes: an Opus 5.5 entry with other
+# The user's own modelSettings in three shapes: an Opus 5.6 entry with other
 # fields, another model only, and none at all. Rollback must give each back
 # exactly, including removing the containers the merge created.
 base='"theme": "dark", "env": {"MY_VAR": "1"}, "hooks": {"PreToolUse": [{"matcher": "Bash", "hooks": [{"type": "command", "command": "/bin/true"}]}]}'
-for own in ', "modelSettings": {"claude-sonnet-5-5": {"effortLevel": "low"}, "claude-opus-5-5": {"autoCompactWindow": "auto"}}' \
-           ', "modelSettings": {"claude-sonnet-5-5": {"effortLevel": "low"}}' \
+for own in ', "modelSettings": {"claude-sonnet-5-6": {"effortLevel": "low"}, "claude-opus-5-6": {"autoCompactWindow": "auto"}}' \
+           ', "modelSettings": {"claude-sonnet-5-6": {"effortLevel": "low"}}' \
            ''; do
   user="{$base$own}"
   printf '%s\n' "$user" >"$workdir/settings.json"
@@ -41,13 +41,13 @@ for own in ', "modelSettings": {"claude-sonnet-5-5": {"effortLevel": "low"}, "cl
 import json, sys
 from routing import pin_hook_commands
 s, own = json.load(open(sys.argv[1])), json.loads(sys.argv[2]).get("modelSettings", {})
-assert s["model"] == "claude-opus-5-5" and "effortLevel" not in s, s
+assert s["model"] == "claude-opus-5-6" and "effortLevel" not in s, s
 want = {model: dict(entry) for model, entry in own.items()}
-want.setdefault("claude-opus-5-5", {})["effortLevel"] = "high"
+want.setdefault("claude-opus-5-6", {})["effortLevel"] = "high"
 assert s["modelSettings"] == want, s["modelSettings"]
 assert s["env"] == {"MY_VAR": "1",
-                    "ANTHROPIC_DEFAULT_OPUS_MODEL": "claude-opus-5-5",
-                    "ANTHROPIC_DEFAULT_SONNET_MODEL": "claude-sonnet-5-5",
+                    "ANTHROPIC_DEFAULT_OPUS_MODEL": "claude-opus-5-6",
+                    "ANTHROPIC_DEFAULT_SONNET_MODEL": "claude-sonnet-5-6",
                     "ANTHROPIC_DEFAULT_HAIKU_MODEL": "claude-haiku-5-5",
                     "ANTHROPIC_DEFAULT_FABLE_MODEL": "claude-fable-5-2"}, s["env"]
 assert len(pin_hook_commands(s)) == 1, s["hooks"]

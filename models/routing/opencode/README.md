@@ -24,6 +24,28 @@ v2/.opencode/model-routing.md              the routing policy, loaded through `i
 v2/manifests/current-routing-targets.json  roles, models, variants, forbidden references
 ```
 
+The current profile, `v8-opencode2-2026-12-22`, runs every role on GitHub
+Copilot except the human-only `breakglass`, which stays on direct OpenAI. The
+[Copilot latest models](docs/decisions/2026-12-22-copilot-latest-models.md)
+decision records the pins, why Plan and Reviewer stay on Opus 5.5, and its
+[capability evidence](docs/evidence/2026-12-22-copilot-latest-capability.md).
+The model map further down this page belongs to the frozen 1.x bundle; the
+current one, which `v2/manifests/current-routing-targets.json` governs, is:
+
+| Role | Model | Variant |
+|---|---|---|
+| default model | `github-copilot/gpt-6.2-sol` | — |
+| `plan` | `github-copilot/claude-opus-5.5` | `xhigh` |
+| `build` | `github-copilot/gpt-6.2-sol` | `high` |
+| `general` | `github-copilot/gpt-6.2-sol` | `medium` |
+| `explore` | `github-copilot/gpt-6-luna` | `medium` |
+| `scout` | `github-copilot/gpt-6-luna` | `low` |
+| `reviewer` | `github-copilot/claude-opus-5.5` | `high` |
+| `expert` | `github-copilot/gpt-6.3-astra` | `xhigh` |
+| `breakglass` | `openai/gpt-6.1-sol` | `max` |
+| `compaction` | `github-copilot/claude-sonnet-5.6` | `low` |
+| `title`, `summary` | `github-copilot/gpt-6-luna` | `low` |
+
 The adapter is `eval/runtime/opencode-v2-adapter/`. The workflow, in order. All
 commands run from the repository root. Paths under `~/.config/opencode` assume
 `XDG_CONFIG_HOME` is unset; if it is set, use `$XDG_CONFIG_HOME/opencode` instead.

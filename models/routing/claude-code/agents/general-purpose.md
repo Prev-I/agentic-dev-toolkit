@@ -1,7 +1,7 @@
 ---
 name: general-purpose
 description: General-purpose agent for researching complex questions, searching for code, and executing multi-step tasks. The default worker for delegated, bounded implementation and debugging.
-model: claude-sonnet-5-5
+model: claude-sonnet-5-6
 effort: medium
 ---
 

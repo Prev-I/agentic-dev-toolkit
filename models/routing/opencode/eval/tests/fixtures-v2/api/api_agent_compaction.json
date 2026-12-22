@@ -6,7 +6,7 @@
     "id": "compaction",
     "name": "Compaction",
     "model": {
-      "id": "claude-sonnet-5.5",
+      "id": "claude-sonnet-5.6",
       "providerID": "github-copilot",
       "variant": "low"
     },

@@ -1,9 +1,9 @@
 {
   "format": "opencode-v2-routing-targets/1",
-  "profile_id": "v7-opencode2-2026-11-21",
+  "profile_id": "v8-opencode2-2026-12-22",
   "default_model": {
     "providerID": "github-copilot",
-    "model": "gpt-6.1-sol"
+    "model": "gpt-6.2-sol"
   },
   "agents": {
     "plan": {
@@ -14,13 +14,13 @@
     },
     "build": {
       "providerID": "github-copilot",
-      "model": "gpt-6.1-sol",
+      "model": "gpt-6.2-sol",
       "variant": "high",
       "mode": "primary"
     },
     "general": {
       "providerID": "github-copilot",
-      "model": "gpt-6.1-sol",
+      "model": "gpt-6.2-sol",
       "variant": "medium",
       "mode": null
     },
@@ -44,7 +44,7 @@
     },
     "compaction": {
       "providerID": "github-copilot",
-      "model": "claude-sonnet-5.5",
+      "model": "claude-sonnet-5.6",
       "variant": "low",
       "mode": null
     },
@@ -61,8 +61,8 @@
       "mode": null
     },
     "expert": {
-      "providerID": "openai",
-      "model": "gpt-6-astra",
+      "providerID": "github-copilot",
+      "model": "gpt-6.3-astra",
       "variant": "xhigh",
       "mode": "subagent"
     },

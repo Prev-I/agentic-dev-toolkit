@@ -1,7 +1,7 @@
 ---
 name: planner
 description: Planning and design primary agent. The human starts it with `claude --agent planner`; never delegate to it. Produces task decomposition, risks and acceptance criteria, then hands the plan to a Build session.
-model: claude-opus-5-5
+model: claude-opus-5-6
 effort: xhigh
 permissionMode: plan
 disallowedTools: Edit, Write, NotebookEdit

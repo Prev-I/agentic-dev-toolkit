@@ -18,22 +18,23 @@ amended by [Haiku roles on Haiku 5.5](docs/decisions/2026-10-09-haiku-roles-on-h
 [the hook resolving Python through mise](docs/decisions/2026-10-10-hook-resolves-python-through-mise.md),
 [the alignment check running the hook](docs/decisions/2026-10-10-alignment-check-runs-the-hook.md),
 [Expert on Fable 5.2](docs/decisions/2026-11-10-expert-on-fable-5-2.md),
-[the alias slots pinned to the profile](docs/decisions/2026-12-08-alias-slots-pinned.md)
-and [Expert's turn budget](docs/decisions/2026-12-18-expert-turn-budget.md).
+[the alias slots pinned to the profile](docs/decisions/2026-12-08-alias-slots-pinned.md),
+[Expert's turn budget](docs/decisions/2026-12-18-expert-turn-budget.md)
+and [Opus and Sonnet 5.6](docs/decisions/2026-12-22-opus-and-sonnet-5-6.md).
 
 ## Model map
 
 | Role | Where | Model | Effort |
 |---|---|---|---|
-| Build (main session) | `settings.fragment.json` | `claude-opus-5-5` | `high` |
-| Plan | `agents/planner.md` | `claude-opus-5-5` | `xhigh` |
-| General | `agents/general-purpose.md` | `claude-sonnet-5-5` | `medium` |
+| Build (main session) | `settings.fragment.json` | `claude-opus-5-6` | `high` |
+| Plan | `agents/planner.md` | `claude-opus-5-6` | `xhigh` |
+| General | `agents/general-purpose.md` | `claude-sonnet-5-6` | `medium` |
 | Explore | `agents/Explore.md` | `claude-haiku-5-5` | `medium` |
 | Scout | `agents/scout.md` | `claude-haiku-5-5` | `medium` |
-| Reviewer | `agents/reviewer.md` | `claude-opus-5-5` | `high` |
+| Reviewer | `agents/reviewer.md` | `claude-opus-5-6` | `high` |
 | Expert | `agents/expert.md` | `claude-fable-5-2` | `xhigh` |
-| `opus` alias | `env.ANTHROPIC_DEFAULT_OPUS_MODEL` | `claude-opus-5-5` | — |
-| `sonnet` alias | `env.ANTHROPIC_DEFAULT_SONNET_MODEL` | `claude-sonnet-5-5` | — |
+| `opus` alias | `env.ANTHROPIC_DEFAULT_OPUS_MODEL` | `claude-opus-5-6` | — |
+| `sonnet` alias | `env.ANTHROPIC_DEFAULT_SONNET_MODEL` | `claude-sonnet-5-6` | — |
 | `haiku` alias, background tasks | `env.ANTHROPIC_DEFAULT_HAIKU_MODEL` | `claude-haiku-5-5` | — |
 | `fable` alias | `env.ANTHROPIC_DEFAULT_FABLE_MODEL` | `claude-fable-5-2` | — |
 
@@ -73,7 +74,7 @@ per task.
 A per-call `model` on an `Agent` call takes an alias only, never a full model
 ID. What Superpowers, or another plugin such as pstack, picks there is
 therefore a family, and the alias slots in the settings fragment decide the
-version: `model: "sonnet"` lands on `claude-sonnet-5-5`, not on whatever
+version: `model: "sonnet"` lands on `claude-sonnet-5-6`, not on whatever
 Claude Code's default for `sonnet` becomes. See the
 [alias slot decision](docs/decisions/2026-12-08-alias-slots-pinned.md).
 
@@ -98,7 +99,7 @@ the main thread. Its plan is then handed to an ordinary (Build) session.
 
 ## Known deviations from the OpenCode bundle
 
-1. **Reviewer is not independent of Build by model.** Both run Opus 5.5
+1. **Reviewer is not independent of Build by model.** Both run Opus 5.6
    `high`. Independence comes from a fresh context and a read-only,
    review-only prompt. Moving Reviewer to Fable 5.2 is the lever if reviews
    fall short. On this account Fable bills to usage credits (observed for 5.1,
@@ -107,7 +108,7 @@ the main thread. Its plan is then handed to an ordinary (Build) session.
    and the move is a profile change with its own decision record.
 2. **No provider separation for Expert.** Everything runs on one Anthropic
    account. Model and cost-tier separation is restored: Expert runs Fable 5.2
-   `xhigh`, the scarce tier, while Build, Plan and Reviewer run Opus 5.5. It
+   `xhigh`, the scarce tier, while Build, Plan and Reviewer run Opus 5.6. It
    also differs by a twelve-turn cap
    ([decision](docs/decisions/2026-12-18-expert-turn-budget.md)) and
    escalation-only use. On this account
@@ -192,10 +193,10 @@ target = Path(sys.argv[1])
 settings = json.loads(target.read_text())
 settings.pop("model", None)
 model_settings = settings.get("modelSettings", {})
-opus = model_settings.get("claude-opus-5-5", {})
+opus = model_settings.get("claude-opus-5-6", {})
 opus.pop("effortLevel", None)
 if not opus:
-    model_settings.pop("claude-opus-5-5", None)
+    model_settings.pop("claude-opus-5-6", None)
 if not model_settings:
     settings.pop("modelSettings", None)
 env = settings.get("env", {})
@@ -220,10 +221,10 @@ rm ~/.claude/agents/{planner,general-purpose,Explore,scout,reviewer,expert}.md \
   ~/.claude/hooks/pin-agent-model.sh ~/.claude/rules/model-routing.md
 ```
 
-This removes `model`, Opus 5.5's saved effort and the four alias slots
+This removes `model`, Opus 5.6's saved effort and the four alias slots
 outright. If you had your own
 values before installing, take them back from the dated backup. That includes a
-level saved with `/effort` on Opus 5.5 before installing: `/effort` writes the
+level saved with `/effort` on Opus 5.6 before installing: `/effort` writes the
 same key the merge sets, so the rollback removes it too. Restore it with
 `/effort` or from the backup.
 
@@ -237,7 +238,7 @@ applies to Fable 5.1, where Expert's frontmatter `effort` took precedence
 (evidence E1). The settings reference says models released after Opus 5.5
 ignore it; whether that covers Fable 5.2 was not observed, and Expert's
 frontmatter `effort` wins either way. `modelSettings` needs Claude Code 2.1.251 or later: an older
-version ignores it, and Build falls to Opus 5.5's default effort.
+version ignores it, and Build falls to Opus 5.6's default effort.
 
 ## Alignment check
 
@@ -256,7 +257,7 @@ drift, `2` usage error or nothing installed.
 
 | Severity | Covers | Fails |
 |---|---|---|
-| `DRIFT` | settings `model`, `modelSettings.claude-opus-5-5.effortLevel`, every `env` key the fragment sets, the hook registration; each agent's `model`, `effort`, `tools`, `disallowedTools`, `maxTurns`, `permissionMode`; the hook script's content and exec bit, and a test run of it that does not pin; a missing agent, hook or policy file | yes |
+| `DRIFT` | settings `model`, `modelSettings.claude-opus-5-6.effortLevel`, every `env` key the fragment sets, the hook registration; each agent's `model`, `effort`, `tools`, `disallowedTools`, `maxTurns`, `permissionMode`; the hook script's content and exec bit, and a test run of it that does not pin; a missing agent, hook or policy file | yes |
 | `STALE` | agent prompt bodies; the policy's content | no |
 
 Everything else in your configuration is yours and is never reported. It
@@ -290,6 +291,8 @@ Code 2.1.339 is in
 How nine Expert runs ended under the earlier six-turn limit, read from
 session transcripts on Claude Code 2.1.337 to 2.1.346, is in
 [`docs/evidence/2026-12-18-expert-turn-limit.md`](docs/evidence/2026-12-18-expert-turn-limit.md).
+The Opus 5.6 and Sonnet 5.6 pairs on Claude Code 2.1.355 are in
+[`docs/evidence/2026-12-22-capability.md`](docs/evidence/2026-12-22-capability.md).
 The twelve-turn limit has not been run. Role fixtures, which would show each
 model is fit for its role, are out of scope.
 

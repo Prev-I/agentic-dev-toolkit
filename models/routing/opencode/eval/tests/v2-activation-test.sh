@@ -13,8 +13,8 @@ assert_file "$adapter/activate-profile.sh"
 source "$adapter/activate-profile.sh"
 
 # activate-profile.sh (V2) rewrites a user's real OpenCode 2 config. The
-# properties pinned here: only routing-owned keys change, everything else
-# survives, V1-shaped and ambiguous targets are refused untouched, undeclared
+# properties pinned here: only routing-owned keys change, permission defaults
+# are only added, everything else survives, V1-shaped and ambiguous targets are refused untouched, undeclared
 # variants on declared providers are refused, and the write is atomic, backed
 # up and provenance-stamped.
 
@@ -151,8 +151,8 @@ assert set(after["agents"]) == set(roles) | {"custom-agent"}, sorted(after["agen
 assert "note" not in after["agents"]["build"]
 
 # permissions: user entries first, then the profile's subagent entries in
-# profile order. The stale subagent allow is gone, and so is every non-subagent
-# profile entry beyond what the user already had.
+# profile order. The stale subagent allow is gone. The user already has a
+# websearch rule, so the profile's default is not added.
 profile_subagent = [e for e in profile["permissions"] if e["action"] == "subagent"]
 assert profile_subagent, "profile declares no subagent entries"
 expected = [{"action": "websearch", "resource": "*", "effect": "allow"}] + profile_subagent
@@ -230,6 +230,55 @@ mkdir -p "$conv3_root"
 { conv_header; printf '// OpenCode version: pinned because of a regression\n%s\n' "$conv_body"; } >"$conv3_root/opencode.jsonc"
 activate "$conv3_root" "$workspace/conv3/backups" >/dev/null 2>"$workspace/conv3.err"
 assert_contains "$(<"$workspace/conv3.err")" "user comments in $conv3_root/opencode.jsonc were dropped"
+
+# --- Profile default permissions -------------------------------------------
+# A non-subagent profile rule is a default: added in front when the target has
+# no top-level rule for that action, left alone when it has one of any effect.
+# In front, so any rule the user already has (a `*` one included) still wins.
+activated_permissions() {   # activated_permissions NAME TARGET_PERMISSIONS_JSON
+  mkdir -p "$workspace/$1/config"
+  printf '{"$schema":"https://opencode.ai/config.json","permissions":%s}\n' "$2" \
+    >"$workspace/$1/config/opencode.jsonc"
+  activate "$workspace/$1/config" "$workspace/$1/backups" >/dev/null 2>"$workspace/$1.err"
+  python3 "$helper" load "$workspace/$1/config/opencode.jsonc" \
+    | python3 -c 'import json,sys; print(json.dumps(json.load(sys.stdin)["permissions"]))'
+}
+websearch_allow='{"action": "websearch", "resource": "*", "effect": "allow"}'
+websearch_deny='{"action": "websearch", "resource": "*", "effect": "deny"}'
+all_ask='{"action": "*", "resource": "*", "effect": "ask"}'
+subagent_rules='{"action": "subagent", "resource": "*", "effect": "allow"}, {"action": "subagent", "resource": "breakglass", "effect": "deny"}'
+assert_eq "[$websearch_allow, $subagent_rules]" "$(activated_permissions perm-empty '[]')"
+assert_eq "[$websearch_deny, $subagent_rules]" "$(activated_permissions perm-deny "[$websearch_deny]")"
+assert_eq "[$websearch_allow, $all_ask, $subagent_rules]" "$(activated_permissions perm-star "[$all_ask]")"
+# Activating again adds nothing.
+activate "$workspace/perm-empty/config" "$workspace/perm-empty/backups" >/dev/null 2>&1
+python3 "$helper" load "$workspace/perm-empty/config/opencode.jsonc" \
+  | python3 -c 'import json,sys; assert len(json.load(sys.stdin)["permissions"]) == 3' \
+  || fail "a second activation duplicated the profile default"
+
+# A header written before permission defaults existed is still recognised as
+# generated. Literal on purpose: rewording a fixed header line must fail here.
+old_root="$workspace/old-header/config"
+mkdir -p "$old_root"
+cat >"$old_root/opencode.jsonc" <<'JSONC'
+// OpenCode 2 routing - activated profile. Generated file.
+//
+// profile_id: some-profile
+// source_profile_sha256: abc123
+// source_commit: def456
+// source_commit is context only; the digest identifies possibly uncommitted source.
+// activated_at: 2026-12-02T16:04:30+01:00
+// activation_stamp: 20261202T160430+0100
+//
+// Routing-owned keys (model, the declared agents rows, the subagent
+// permissions entries and the model-routing.md instructions entry)
+// come from the repository profile. Every other setting was preserved.
+// The pre-activation file, with its original comments, is retained verbatim
+// in the routing backup directory.
+{"$schema": "https://opencode.ai/config.json"}
+JSONC
+activate "$old_root" "$workspace/old-header/backups" >/dev/null 2>"$workspace/old-header.err"
+[[ "$(<"$workspace/old-header.err")" != *"comments"* ]] || fail "earlier generated header reported as user comments"
 
 # --- V1-shaped target is refused and left untouched ------------------------
 v1_root="$workspace/v1/config"
@@ -590,7 +639,8 @@ activate "$min_root" "$workspace/min/backups" >/dev/null
 python3 "$helper" load "$min_root/opencode.jsonc" | jq -e --arg md "$routing_md" '
   .update == "disable" and .plugins == ["a@1","b@2"]
   and .model and .agents and .permissions and .instructions == [$md]
-  and ([.permissions[] | select(.action != "subagent")] | length == 0)' >/dev/null \
+  and [.permissions[] | select(.action != "subagent")]
+      == [{"action": "websearch", "resource": "*", "effect": "allow"}]' >/dev/null \
   || fail "minimal V2 target did not activate as expected"
 
 # --- Missing target is created ---------------------------------------------

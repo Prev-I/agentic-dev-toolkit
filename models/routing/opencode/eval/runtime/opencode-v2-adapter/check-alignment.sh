@@ -20,11 +20,13 @@ v2_alignment_root=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 # top-level `permissions` entries whose action is `subagent`, compared in
 # order because the last match wins; and exactly one `instructions` entry equal
 # to the absolute path of the installed model-routing.md. Everything else is
-# user-owned and never reported, with one exception: the top-level entry that
-# decides a subagent call to the breakglass agent (the last `subagent` or `*`
-# entry whose resource matches it, as the verifier computes it) must be a deny,
-# so a user `* * allow` placed after the subagent rules is DRIFT. With --json,
-# an existing OUT is removed first, so a failed run never leaves an old report.
+# user-owned and never reported, with two exceptions. First, the top-level entry
+# that decides a subagent call to the breakglass agent (the last `subagent` or
+# `*` entry whose resource matches it, as the verifier computes it) must be a
+# deny, so a user `* * allow` placed after the subagent rules is DRIFT. Second,
+# the profile's other top-level `permissions` entries are defaults: DRIFT only
+# when the installed list has no entry at all for that action. With --json, an
+# existing OUT is removed first, so a failed run never leaves an old report.
 #
 # Not ported from the 1.x checker: the STALE_PROCESS warning. On 2.x the oracle
 # for what the runtime actually resolves is the running server's API
@@ -156,6 +158,11 @@ if live_shape != "v1":
                       "expected": render(subagent_entries(repo)),
                       "actual": render(subagent_entries(live)),
                       "detail": "top-level subagent rules, in order (the Breakglass containment control)"})
+
+    for entry in v2config.missing_default_permissions(repo.get("permissions"), live.get("permissions")):
+        drift.append({"kind": "config", "key": f"permissions[action={entry.get('action')}]",
+                      "expected": render(entry), "actual": "<no rule for this action>",
+                      "detail": "profile default permission; a rule of your own for this action also satisfies it"})
 
     # The runtime also matches `*` actions, so an extra user entry such as
     # `* * allow` after the subagent rules re-opens Breakglass even while the
@@ -346,6 +353,8 @@ document = {
     "routing_owned_keys": ["model", "permissions[action=subagent]", "permissions[breakglass]",
                            "instructions"]
                           + [f"agents.{r}" for r in roles],
+    "permission_defaults": [e for e in repo.get("permissions", [])
+                            if isinstance(e, dict) and e.get("action") != "subagent"],
     "auto_repair": False,
     "drift": drift,
     "stale": stale,

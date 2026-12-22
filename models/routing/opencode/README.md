@@ -61,7 +61,8 @@ commands run from the repository root. Paths under `~/.config/opencode` assume
      --in-place --backup-root ~/.local/state/opencode-routing/backups
    ```
 
-2. **Activate.** Writes only the routing-owned keys into the global config and
+2. **Activate.** Writes the routing-owned keys and any missing
+   [permission default](#v2-profile-format) into the global config, and
    refuses a 1.x-shaped file, a symlink, or a directory holding both
    `opencode.json` and `opencode.jsonc`. `--dry-run` runs those checks and prints
    only `dry_run=1`, the `target` and its `before_sha256`; it writes nothing and
@@ -83,6 +84,10 @@ commands run from the repository root. Paths under `~/.config/opencode` assume
      --config-root ~/.config/opencode --backup-root ~/.local/state/opencode-routing/backups \
      --model-routing ~/.config/opencode/model-routing.md
    ```
+
+   Activation also adds the profile's `websearch` permission, unless the config
+   already has a rule for `websearch`. That is not enough for web search to run:
+   see [Web search on 2.x](#web-search-on-2x).
 
 3. **Check alignment.** Files only: does the installed configuration still match
    this bundle? Exit `0` aligned or stale (prose only), `1` drift, `2` usage or
@@ -134,6 +139,36 @@ commands run from the repository root. Paths under `~/.config/opencode` assume
 every lookup against a server polls until the agent resolves, bounded at 30 s
 (`V2_AGENT_POLL_TIMEOUT`, default `30`). A one-shot request that misses is not
 evidence the agent is absent.
+
+### Web search on 2.x
+
+Observed on 2.4.2: besides the permission, OpenCode asks for consent the first
+time a session searches the web:
+
+```text
+Allow OpenCode to search the web for up-to-date information?
+1. Allow search via Exa, Firecrawl, Parallel, Tavily, TinyFish
+2. Choose another provider
+3. Disable web search
+```
+
+- **To pin one provider and skip the question**, set it in `opencode.jsonc`
+  ([upstream documentation](https://opencode.ai/docs/websearch)). This also works
+  for `opencode run`, and `"websearch": false` disables the tool. The key is
+  yours: activation keeps it and never adds one.
+
+  ```jsonc
+  "websearch": {"provider": "exa"}
+  ```
+
+- **Otherwise answer once in an interactive session.** `opencode run` cannot show
+  the question, so until then it cancels the tool with `Cancelled a request for
+  input this run cannot answer: Web Search`. Neither the permission nor `--auto`
+  answers it.
+- **Option 1 means a random provider.** Queries can go to any of the five, and
+  `OPENCODE_ENABLE_EXA=true` does not restrict them to Exa: with it set in the
+  server's environment, a search was served by Parallel. Pin a provider where
+  prompts can carry confidential names.
 
 ## Screening a model on OpenCode 2
 
@@ -330,14 +365,24 @@ candidate's pricing.
 This is the contract a private profile generator targets: produce a file of this
 shape plus a targets manifest, and the tools above work on it unchanged.
 
-- **Routing-owned keys**, the only ones activation writes and alignment compares:
+- **Routing-owned keys**, which activation replaces and alignment compares:
   top-level `model`; `agents.<role>` for every role the manifest declares (each
   row replaced whole); the top-level `permissions` entries whose `action` is
   `subagent`; and exactly one `instructions` entry, the absolute path of the
   installed `model-routing.md`. Everything else is yours and is never reported,
   except that alignment reports DRIFT when the top-level entry deciding a
   subagent call to Breakglass (the last `subagent` or `*` entry matching it) is
-  not a deny.
+  not a deny, and except for the permission defaults below.
+- **Permission defaults.** The profile's other top-level `permissions` entries
+  (here `websearch`) are defaults. Activation puts each at the front of the list,
+  and only when the target has no entry for that action. Alignment reports DRIFT
+  when there is none. Your own rule for the action, a deny included, is kept and
+  is not drift. Two consequences:
+  - A `*` rule is not a rule for the action, so the default is still added, in
+    front of it. The `*` rule comes later and still decides.
+  - Once written, a default looks like your own rule. Changing or tightening it in
+    the profile later does not reach existing installs, and alignment stays
+    `ALIGNED`: edit those by hand.
 - **Targets manifest**, format `opencode-v2-routing-targets/1`: `profile_id`,
   `default_model`, `agents.<role>` rows of `{providerID, model, variant, mode}`,
   `breakglass: {agent, deny_as_subagent}` (`deny_as_subagent` must be `true`:
@@ -671,6 +716,8 @@ openai/gpt-6-astra
 Variant availability can depend on the provider/model catalog exposed to your installation. Verify `low`, `medium`, `high`, `xhigh`, and `max` as applicable before merging. If a requested variant is not exposed, use the highest available variant for that model without changing the role mapping.
 
 ### 2. Enable web search
+
+This section describes 1.x. For 2.x see [Web search on 2.x](#web-search-on-2x).
 
 The bundle enables the `websearch` permission so agents can search the web via Exa AI. The tool requires the `OPENCODE_ENABLE_EXA` environment variable to be set:
 
